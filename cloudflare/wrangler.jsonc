@@ -1,0 +1,67 @@
+{
+  "$schema": "node_modules/wrangler/config-schema.json",
+  "name": "ono",
+  "main": "src/index.js",
+  "compatibility_date": "2025-09-01",
+  "assets": {
+    "directory": "./dist",
+    "binding": "ASSETS",
+    "run_worker_first": ["/api", "/ws", "/healthz", "/validation-key.txt"]
+  },
+  "durable_objects": {
+    "bindings": [
+      { "name": "ROOM", "class_name": "Room" },
+      { "name": "MATCH", "class_name": "Matchmaker" },
+      { "name": "ACCOUNT", "class_name": "Account" }
+    ]
+  },
+  // SQLite-backed classes are the only kind available on the Workers Free plan.
+  "migrations": [{ "tag": "v1", "new_sqlite_classes": ["Room", "Matchmaker", "Account"] }],
+  // Per Cloudflare location. Sign-ins per client address; actions per signed-in player.
+  // Live table messages are limited inside the room (8/s, burst 30).
+  "ratelimits": [
+    { "name": "LOGIN_LIMIT", "namespace_id": "1001", "simple": { "limit": 30, "period": 60 } },
+    { "name": "ACTION_LIMIT", "namespace_id": "1002", "simple": { "limit": 100, "period": 10 } }
+  ],
+  // Default worker `ono` is the Pi Mainnet app: Pi sign-in only, as Pi app listing requires.
+  // guest: anyone with the link plays as a guest. production / sandbox: Pi sign-in.
+  // SESSION_SECRET (32+ random characters) is a secret: `wrangler secret put SESSION_SECRET`.
+  "vars": { "PI_MODE": "production" },
+  "observability": { "enabled": true },
+  "env": {
+    // Pi Testnet app: Pi sign-in only, as Pi app listing requires. Deploy with `npm run deploy:testnet`.
+    // Pi verifies each app URL for one Developer Portal app only, so Testnet and Mainnet need separate Workers.
+    // Bindings and rate limits do not inherit into environments; separate namespaces keep the counters apart.
+    "testnet": {
+      "name": "ono-testnet",
+      "durable_objects": {
+        "bindings": [
+          { "name": "ROOM", "class_name": "Room" },
+          { "name": "MATCH", "class_name": "Matchmaker" },
+          { "name": "ACCOUNT", "class_name": "Account" }
+        ]
+      },
+      "ratelimits": [
+        { "name": "LOGIN_LIMIT", "namespace_id": "1003", "simple": { "limit": 30, "period": 60 } },
+        { "name": "ACTION_LIMIT", "namespace_id": "1004", "simple": { "limit": 100, "period": 10 } }
+      ],
+      "vars": { "PI_MODE": "production" }
+    },
+    // Guest link for friends and testing outside Pi Browser. Deploy with `npm run deploy:guest`.
+    "guest": {
+      "name": "ono-guest",
+      "durable_objects": {
+        "bindings": [
+          { "name": "ROOM", "class_name": "Room" },
+          { "name": "MATCH", "class_name": "Matchmaker" },
+          { "name": "ACCOUNT", "class_name": "Account" }
+        ]
+      },
+      "ratelimits": [
+        { "name": "LOGIN_LIMIT", "namespace_id": "1005", "simple": { "limit": 30, "period": 60 } },
+        { "name": "ACTION_LIMIT", "namespace_id": "1006", "simple": { "limit": 100, "period": 10 } }
+      ],
+      "vars": { "PI_MODE": "guest" }
+    }
+  }
+}

@@ -1,0 +1,15 @@
+{
+  "name": "ono-cloudflare",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "build": "node build.mjs",
+    "dev": "node build.mjs && wrangler dev",
+    "deploy": "node build.mjs && wrangler deploy",
+    "deploy:testnet": "PI_MODE=production node build.mjs && wrangler deploy --env testnet",
+    "deploy:guest": "PI_MODE=guest node build.mjs && wrangler deploy --env guest"
+  },
+  "devDependencies": {
+    "wrangler": "4.86.0"
+  }
+}
