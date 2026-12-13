@@ -1,0 +1,34 @@
+<!doctype html><html lang="en"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>ONO · Round checker</title>
+<style>
+*{box-sizing:border-box}body{background:radial-gradient(ellipse at 50% 0%,#284883,#0e1935) fixed;color:white;font:16px/1.45 system-ui,sans-serif;margin:0 auto;padding:6vh 20px;max-width:560px}h1{margin:0;letter-spacing:-1.3px}p{color:#ccdbf6}small{color:#ffde59;font-weight:900;letter-spacing:.12em}label{display:block;margin:22px 0;font-weight:700}input,button{display:block;width:100%;padding:14px;font:inherit;border-radius:14px;border:1px solid #57729f;background:#111f42;color:#fff;margin-top:8px;font-size:14px}button{background:#ffda47;color:#392613;font-size:18px;font-weight:850;cursor:pointer}output{display:block;white-space:pre-wrap;overflow-wrap:anywhere;color:#99f6bc;margin-top:24px;font-weight:650}output.bad{color:#ffd1ce}
+</style>
+<small>ONO / FAIR PLAY</small><h1>Check a finished round</h1>
+<p>Choose the JSON file saved from the results screen. All checks run on your device. No upload is needed.</p>
+<form id="form"><label>Round record<input type="file" accept=".json,application/json" id="record" required></label>
+<label>Original fingerprint (optional)<input id="pin" placeholder="From Checks during the game" maxlength="64" autocomplete="off" spellcheck="false"></label>
+<button id="go">Verify round</button></form>
+<output id="out" role="status"></output>
+<p>Without an independently saved fingerprint, this checks internal consistency only. It cannot authenticate the players or establish when a move was made.</p>
+<script src="game.js"></script><script src="crypto.js"></script><script src="audit.js"></script>
+<script>
+const $=id=>document.getElementById(id)
+$('form').onsubmit=async e=>{
+ e.preventDefault()
+ const out=$('out'),btn=$('go')
+ out.className='';out.textContent='Checking commitments, proofs and replay…';btn.disabled=true
+ try{
+ const file=$('record').files[0]
+ if(file.size>12000000)throw Error('Record is too large.')
+ const {version,record,view}=JSON.parse(await file.text())
+ if(!(version===6&&record?.rules===6||version===5&&record?.rules===5||version===4&&record?.rules===4||version===3&&record?.rules===undefined)||!view||!record)throw Error('Choose an ONO version 3, 4, 5 or 6 replay.')
+ const pin=$('pin').value.trim().toLowerCase()
+ await new Promise(r=>setTimeout(r,60))
+ const res=Audit.create().inspect(view,record)
+ if(res.failed||!res.checked)throw Error('Check failed. The round is incomplete or inconsistent.')
+ if(pin&&res.root!==pin)throw Error('The supplied fingerprint differs from this round.')
+ out.textContent=(pin?'Fingerprint matched. ':'')+'Replay consistent.\n'+res.plays+' card plays · '+res.draws+' voluntary draws\n'+(view.winner<0?'Stalemate':'Winning seat '+(view.winner+1))+'\n\nRound fingerprint\n'+res.root
+ }catch(e){out.className='bad';out.textContent=e instanceof SyntaxError?'Invalid JSON file.':e.message}
+ finally{btn.disabled=false}
+}
+</script></html>
