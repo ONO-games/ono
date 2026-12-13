@@ -44,10 +44,10 @@ setInterval(()=>{
  overloaded=lagMs>250||used>max*0.8||jobs.size>POOL_SIZE*50
 },2000).unref()
 let piCalls=0
-const bots=['Nova','Rio','Zig','Pip']
+
 
 function schedule(r){
- r.turnAt=Date.now();r.deadline=r.turnAt+(r.g.players[r.g.turn].bot?BOT_TURN:TURN)
+ r.turnAt=Date.now();r.deadline=r.turnAt+(r.g.players[r.g.turn].bot?(r.g.pending==null?BOT_TURN:2000):TURN)
  if(r.g.winner!==null&&!r.endedAt)r.endedAt=Date.now()
 }
 // Deck commitments are computed on worker threads so starting many tables at once does
@@ -107,12 +107,18 @@ function tick(r){
   if(r.starting)return
   r.members=r.members.filter(m=>m.nonce)
   if(!r.members.length)return
-  while(r.members.length<4)r.members.push({name:bots[r.members.length-1],bot:true});begin(r)
+  if(r.members.length<4)r.members.push(...G.botLineup(r.members,4-r.members.length));begin(r)
  }
  if(!r.g||r.g.winner!==null)return
  const seat=r.members[r.g.turn]
  if(!seat.bot&&now-seat.seen>AWAY)r.deadline=Math.min(r.deadline,Math.max(r.turnAt+BOT_TURN,now))
- if(now>=r.deadline){G.auto(r.g);schedule(r)}
+ const catcher=G.botCatcher(r.g)
+ if(catcher>=0&&now>=r.turnAt+1500){
+  G.move(r.g,catcher,-3);r.deadline=Math.max(r.deadline,now+750)
+  
+  return
+ }
+ if(now>=r.deadline){G.auto(r.g,r.g.players[r.g.turn].bot&&Math.random()>.22);schedule(r)}
 }
 function expired(r,now){
  if(now-r.last>ROOM_IDLE)return true
@@ -176,7 +182,7 @@ async function login(b){
 }
 function enter(b,s,options){
  let code=b.code,r=b.action==='create'?undefined:rooms.get(code)
- if(b.action==='quick'){code=[...rooms.keys()].find(k=>{const a=rooms.get(k);return a.quick&&a.options.variant===options.variant&&a.options.team===options.team&&!a.g&&a.members.length<4&&a.start>Date.now()});r=rooms.get(code)}
+ if(b.action==='quick'){code=[...rooms.keys()].find(k=>{const a=rooms.get(k);return a.quick&&a.options.variant===options.variant&&a.options.stake===options.stake&&a.options.team===options.team&&!a.g&&a.members.length<4&&a.start>Date.now()});r=rooms.get(code)}
  if(!r&&b.action==='join')fail('Room not found.')
  if(r&&r.members.some(m=>m.uid===s.uid&&m.bot))fail('You already left this game.')
  if(r&&!r.members.some(m=>m.uid===s.uid)&&(r.g||r.members.length>=4))fail('Table already full or playing.')
@@ -209,7 +215,9 @@ async function api(b,address){
  if(!s||s.exp<Date.now())fail('Session expired. Return home and sign in.')
  if(!allow('key:'+b.key,8,30))fail('Too many requests. Slow down.',429)
  s.exp=Date.now()+SESSION
- const options=G.config({variant:b.options?.variant==='wild'?'wild':'classic',team:b.options?.team})
+ const options=G.config({manual:true,stake:b.action==="quick"?b.options?.stake:undefined,variant:b.options?.variant==='wild'?'wild':'classic',team:b.options?.team})
+ const invite=b.action==='join'?rooms.get(b.code):null
+ if(invite?.options.stake&&invite.options.stake!==b.acceptStake&&!invite.members.some(m=>m.uid===s.uid))return {entryQuote:invite.options}
  const r=['create','quick','join'].includes(b.action)?enter(b,s,options):rooms.get(b.code)
  if(!r)fail('Room closed.')
  const code=r.code,i=r.members.findIndex(m=>m.uid===s.uid)
@@ -225,16 +233,20 @@ async function api(b,address){
  if(b.action==='state'&&r.g&&r.g.seq===b.seen&&JSON.stringify(b.bots)===JSON.stringify(r.members.map(m=>m.bot)))return {same:true,ms:r.deadline-Date.now()}
  let rejected=false
  if(b.action==='move'){
-  if(r.g&&b.seq===r.g.seq&&guard(r,()=>G.move(r.g,seat,b.index)))schedule(r)
+  if(r.g&&b.seq===r.g.seq&&guard(r,()=>G.move(r.g,seat,b.index,b.called===true))){if(b.index>=-1)schedule(r)}
   else rejected=true
  }
  return {code,options:r.options,rejected,ready,prior:r.prior,...auditFor(r,b.have),me:seat,quick:r.quick,names:r.members.map(m=>m.name),ms:(r.g?r.deadline:r.start)-Date.now(),game:r.g?G.view(r.g,seat):null}
 }
 
-const types={'/lobby.js':'text/javascript','/lobby.css':'text/css','/atlas.webp':'image/webp','/index.html':'text/html','/game.js':'text/javascript','/audit.js':'text/javascript','/crypto.js':'text/javascript','/island.webp':'image/webp','/app.js':'text/javascript','/audio.js':'text/javascript','/motion.js':'text/javascript','/scene.js':'text/javascript','/world.js':'text/javascript','/style.css':'text/css','/privacy.html':'text/html','/icon.png':'image/png'}
+const types={'/lobby.js':'text/javascript','/lobby.css':'text/css','/atlas.webp':'image/webp','/index.html':'text/html','/game.js':'text/javascript','/audit.js':'text/javascript','/crypto.js':'text/javascript','/island.webp':'image/webp','/app.js':'text/javascript','/audio.js':'text/javascript','/motion.js':'text/javascript','/scene.js':'text/javascript','/world.js':'text/javascript','/style.css':'text/css','/privacy.html':'text/html','/terms.html':'text/html','/icon.png':'image/png'}
 types['/languages.js']='text/javascript'
+types['/effects.webp']='image/webp'
+types['/bots.webp']='image/webp'
+types['/social.webp']='image/webp'
 types['/table-art.webp']='image/webp'
 types['/scenery.js']='text/javascript'
+types['/catalog.js']='text/javascript'
 types['/backgrounds/manifest.json']='application/json'
 for(const pair of require('./public/backgrounds/manifest.json').pairs){
  for(const variant of ['portrait','landscape'])types['/backgrounds/'+pair[variant]]='image/webp'

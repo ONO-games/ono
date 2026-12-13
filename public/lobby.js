@@ -5,11 +5,11 @@ const Lobby=(()=>{
  const freeCrew=crew.slice(0,6).map((_,i)=>8+i)
  const avatarIds=[...crew.map((_,i)=>i+8),-1,0,1,2,3,4,5,6,7]
  const avatarNames=['Captain','Fox','Koala','Tiger','Panda','Frog','Monkey','Penguin','Dragon',...crew]
- const price=i=>usesGems(i)?10:200
- const usesGems=i=>i===6||i===7
- const costText=i=>price(i)+(usesGems(i)?' gems':' coins')
+ const price=i=>{const p=Catalog.itemPrice('avatar',i);return p?p.gold??p.gems:0}
+ const usesGems=i=>!!Catalog.itemPrice('avatar',i)?.gems
+ const costText=i=>price(i)+(usesGems(i)?' diamonds':' coins')
  faces.push(...crew.map((name,i)=>`<i class="crewFace" role="img" aria-label="${name}" style="background-position:${i%5*25}% ${Math.floor(i/5)*100/3}%"></i>`))
- const defaults={pref:[],frame:0,playFx:0,callFx:0,wildFx:0,finale:0,sticker:0,pins:[],perfect:0,rating:1000,recent:[],scores:[],reports:[],metrics:{starts:0,ends:0,rematch:0,modes:{}},custom:"Skip",skin:0,skins:[0],sky:0,sceneId:scenePairs[0].id,days:0,wilds:0,contacts:[],matches:[],alerts:[true,true,false],gold:500,gems:12,played:0,wins:0,cups:0,day:'',streak:0,pass:0,stage:0,owned:[0,1,2,3],avatar:8,history:[],paid:[]}
+ const defaults={entries:[],pref:[],frame:0,playFx:0,callFx:0,wildFx:0,finale:0,sticker:0,pins:[],perfect:0,rating:1000,recent:[],scores:[],reports:[],metrics:{starts:0,ends:0,rematch:0,modes:{}},custom:"Skip",skin:0,skins:[0],sky:0,sceneId:scenePairs[0].id,days:0,wilds:0,contacts:[],matches:[],alerts:[true,true,false],gold:500,gems:12,played:0,wins:0,cups:0,day:'',streak:0,pass:0,stage:0,owned:[0,1,2,3],avatar:8,history:[],paid:[],bought:{gold:0,gems:0}}
  let data=JSON.parse(JSON.stringify(defaults)),page='home',team=false,tier=0,active={},result='',offers=[],saved=true
  // Merge older profiles without sharing mutable defaults. If a read or write fails,
  // keep this session's progress in memory instead of reloading stale data until
@@ -40,6 +40,15 @@ const Lobby=(()=>{
   for(const key of ['sky','frame','sticker','playFx','callFx','wildFx','finale']){
    if(data[key]<0||data[key]>(key==='sky'?7:key==='frame'||key==='sticker'?8:3))data[key]=0
   }
+  // Frames, effects, scenes and stickers became paid items; profiles from before that
+  // keep whatever they had equipped.
+  const equippedScene=()=>{const i=scenePairs.findIndex(p=>p.id===data.sceneId);return i<0?scenePairs.length+data.sky:i}
+  const before=!isRecord(data.unlocked)
+  if(before)data.unlocked={}
+  for(const kind of ['frame','playFx','callFx','wildFx','finale','scene','sticker']){
+   data.unlocked[kind]=unique(Array.isArray(data.unlocked[kind])?data.unlocked[kind]:[],40)
+   if(before)data.unlocked[kind].push(kind==='scene'?equippedScene():data[kind])
+  }
   if(!['Skip','Reverse','+2'].includes(data.custom))data.custom=defaults.custom
   if(typeof data.playerName!=='string')delete data.playerName
   for(const key of ['contacts','recent','reports'])data[key]=data[key].filter(v=>typeof v==='string')
@@ -64,8 +73,9 @@ const Lobby=(()=>{
   if(!Array.isArray(data.tasks.claimed))data.tasks.claimed=[]
   for(const k of ['rounds','wild','daily','reverse','friend','human'])if(!Number.isInteger(data.tasks[k]))data.tasks[k]=0
  }
+ let afterSave=null
  function save(){
-  try{localStorage.setItem(keyName,JSON.stringify(data));saved=true}
+  try{localStorage.setItem(keyName,JSON.stringify(data));saved=true;afterSave?.()}
   catch(e){
    if(saved)note('Storage unavailable. Progress is temporary.')
    saved=false;console.warn('ONO: profile save failed, will retry on next save',e)
@@ -98,8 +108,8 @@ const Lobby=(()=>{
  const level=()=>Math.floor(data.cups/100)+1
  const readyPass=()=>Math.floor(data.played/5)>data.pass
  const artCard=(type,asset,caption,sub='',note='')=>`<span class="poster ${type}"><span class="splash"></span><span class="illustration">${asset}</span><span class="coverWords">${caption}${sub?'<small>'+sub+'</small>':''}</span>${note?'<span class="ribbon">'+note+'</span>':''}</span>`
- const desc={classic:'Match the color, number or symbol. Empty your hand to win.',wild:'Every 8 is wild. Play it on any card to switch to its printed color.',mercy:'Start with ten cards. Draw Two also skips the next player.',duel:'One opponent, five cards each. Win the duel for 100 coins.',draft:'Choose one of three opening hands, then play a Classic round.',contest:'Win three rounds against bots to lift the cup. A loss restarts the run.'}
- const labels={classic:'Classic',wild:'Go Wild',mercy:'No Mercy',draft:'Open Draft',contest:'Contest',duel:'Duel',fun:'Fun Pack',friends:'Play with friends',store:'Store',collection:'Collection',league:'League',pass:'Free pass',bank:'Bank',profile:'Profile'}
+ const desc={classic:'Match the color, number or symbol. Empty your hand to win.',wild:'Every 8 is wild. Play it on any card to switch to its printed color.',mercy:'Start with ten cards instead of seven.',duel:'One opponent, five cards each. Win the duel for 100 coins.',draft:'Choose one of three opening hands, then play a Classic round.',contest:'Win three rounds against bots to lift the cup. A loss restarts the run.'}
+ const labels={classic:'Classic',wild:'Go Wild',mercy:'No Mercy',draft:'Open Draft',contest:'Contest',duel:'Duel',fun:'Fun Pack',friends:'Play with friends',store:'Avatar store',shop:'Store',collection:'Collection',league:'League',pass:'Free pass',bank:'Bank',profile:'Profile'}
  const tiers=()=>page==='wild'?[[2,200],[4,500],[8,1000],[20,2000],[40,4000]]:[[1,0],[4,400],[8,800],[20,1500],[40,3000]]
  const title=o=>(o?.island&&active.event?active.event:o?.island&&active.daily?'Daily deal':labels[o?.variant]||'Classic')+(o?.team?' 2v2':'')
  const rule=o=>`<p><b>${title(o)}</b> · ${desc[o.variant]||desc.classic} ${o.team?'The player opposite you is your partner. Either teammate can go out to win.':''}</p>`
@@ -135,7 +145,7 @@ const Lobby=(()=>{
   Português:['Boa sorte!','Boa jogada!','Foi por pouco!','Desculpe!','Mais uma?','Jogou bem!'],
   Français:['Bonne chance !','Joli coup !','De justesse !','Pardon !','Encore une ?','Bien joué !']
  }
- const quickWords=()=>['😂','😭','😎','👏','💔','🔥','🤝',...(Object.hasOwn(reactionsByLanguage,data.language)?reactionsByLanguage[data.language]:reactionsByLanguage.English),...stickerNames,'🌹','🏆','🎁']
+ const quickWords=()=>['😂','😭','😎','👏','💔','🔥','🤝',...(Object.hasOwn(reactionsByLanguage,data.language)?reactionsByLanguage[data.language]:reactionsByLanguage.English),...stickerNames,'🌹','🏆','🎁','😍','😮','👍','🥳','😠','😅','🙌','🤩']
  const isOpt=i=>data.pref.includes(i)
  const frameNames=['Glacier','Lionheart','Sakura','Deep sea','Chimney surprise','Night flight','Sweet shop','Phoenix','Jade grove']
  const frameSets=[['#e5fcff','#60dbff','#3367d6'],['#fff2a0','#ffb11e','#bd551d'],['#fff3f7','#ff8ab3','#be407c'],['#96fff8','#23d7bd','#146aaa'],['#ffbe75','#e35c40','#962738'],['#ebddff','#9a74ff','#492298'],['#ffefe2','#ff7daf','#ae3073'],['#fff280','#ff9722','#e73738'],['#ddff81','#74ce37','#117963']]
@@ -180,8 +190,8 @@ const Lobby=(()=>{
   if(section===1)return large?shopCards(i):'<span class="deckPair">'+art(2,'Reverse',i)+art(-1,'',i)+'</span>'
   if(section===3)return '<span class="skies vista">'+sceneArt(i)+'</span>'
   if(section===4)return group===0?sticker(i):group===1?'<b>'+quickWords()[i+7]+'</b>':'<span class="giftToken">'+quickWords()[22+i]+'</span>'
-  if(large)return `<div id="demoStage" class="skies">${sceneArt(sceneIndex())}${group===0?'<span class="samplePlay">'+art(1,'7')+'</span>':group===1?'<div class="onoRest">'+logo()+'</div>':group===2?'<span class="samplePlay">'+art(4,'Wild')+'</span>':'<strong>Victory!</strong>'}${btn('replayFx','↻','repeatFx','Replay animation')}</div>`
-  return `<span class="miniFX" data-kind="${group}" data-index="${i}">${group===0?art(1,'7'):group===1?logo():group===2?art(4,'Wild'):img(6)}</span>`
+  if(large)return `<div id="demoStage" class="skies">${sceneArt(sceneIndex())}${group===0?'<span class="samplePlay">'+art(1,'7')+'</span>':group===1?'<div class="onoRest">'+logo()+'</div>':group===2?'':'<strong>Victory!</strong>'}${btn('replayFx','↻','repeatFx','Replay animation')}</div>`
+  return `<span class="miniFX" data-kind="${group}" data-index="${i}">${group===0?art(1,'7'):''}</span>`
  }
  function items(){
   if(section===0)return group?avatarNames:frameNames
@@ -190,7 +200,38 @@ const Lobby=(()=>{
   if(section===3)return worlds
   return [stickerNames,quickWords().slice(7,13),giftNames][group]
  }
- const locked=i=>section===1?!data.skins.includes(i):section===0&&group&&i>0&&!data.owned.includes(i-1)
+ // Which priced list the current studio tab draws from (decks and avatars keep their own flows).
+ const studioKind=()=>section===0&&!group?'frame':section===2?effectKeys[group]:section===3?'scene':section===4&&group===0?'sticker':''
+ const itemPrice=(kind,i)=>Catalog.itemPrice(kind,i,scenePairs.length)
+ const ownsItem=(kind,i)=>!itemPrice(kind,i)||data.unlocked[kind].includes(i)
+ const priceText=p=>p.gold?p.gold.toLocaleString('en-US')+' coins':p.gems+' diamonds'
+ const locked=i=>section===1?!data.skins.includes(i):section===0&&group?i>0&&!data.owned.includes(i-1):studioKind()?!ownsItem(studioKind(),i):false
+ function wearItem(kind,i){
+  if(kind==='frame')data.frame=i
+  else if(kind==='scene')chooseScene(i)
+  else data[kind]=i
+ }
+ const kindNames={frame:'Frame',playFx:'Card effect',callFx:'Call effect',wildFx:'Wild effect',finale:'Win effect',scene:'Table scene',sticker:'Sticker'}
+ function unlockItem(kind,i,name){
+  const p=itemPrice(kind,i),gems=p.gems??Catalog.gemsFor(p.gold)
+  const short=p.gold?p.gold-data.gold:gems-data.gems
+  pop('<h2>'+esc(name)+'</h2><p>'+kindNames[kind]+' · '+priceText(p)+(p.gold?' or '+gems+' diamonds':'')+'</p>'+
+   (p.gold?btn('own-'+kind+'-'+i+'-g','Unlock · '+priceText(p),data.gold>=p.gold?'primary':'primary dim'):'')+
+   btn('own-'+kind+'-'+i+'-d','Unlock with '+gems+' diamonds',p.gold?'secondary'+(data.gems>=gems?'':' dim'):'primary'+(data.gems>=gems?'':' dim'))+
+   (short>0?btn(p.gold?'shopCoins':'shopGems',p.gold?'Get coins':'Get diamonds','plain'):'')+btn('dismiss','Cancel','secondary'))
+ }
+ function buyItem(kind,i,withGems){
+  read()
+  const p=itemPrice(kind,i)
+  if(!p||data.unlocked[kind].includes(i))return
+  const gems=p.gems??Catalog.gemsFor(p.gold),diamonds=withGems||!p.gold
+  if(diamonds?data.gems<gems:data.gold<p.gold){closePop();shopTab=diamonds?2:1;show('shop');return note('You need '+(diamonds?(gems-data.gems)+' more diamonds':(p.gold-data.gold)+' more coins')+'.')}
+  data.unlocked[kind].push(i);wearItem(kind,i)
+  earn(diamonds?0:-p.gold,diamonds?-gems:0,kindNames[kind])
+  closePop();AudioFX.cue('won')
+  if(page==='style')refreshStudio();else show(page)
+  note(kindNames[kind]+' unlocked')
+ }
  let studioOrigin='home',fromProfile=false
  const backPage=()=>page==='style'?studioOrigin:fromProfile?'stats':'home'
  function studio(){
@@ -201,12 +242,16 @@ const Lobby=(()=>{
   const list=items(),name=list[pick],equipped=passive?-1:chosen()
   const ids=section===0&&group?avatarIds.map(id=>id+1):list.map((_,i)=>i)
   const visible=ids.filter(i=>!ownedOnly||!locked(i))
-  const priceLabel=i=>section===1?deckStyles[i][1]+' coins':costText(i-1)
+  const priceTag=i=>{
+   const [amount,gems]=section===1?[deckStyles[i][1],false]:section===0&&group?[price(i-1),usesGems(i-1)]:(p=>[p.gold??p.gems,!p.gold])(itemPrice(studioKind(),i))
+   return img(gems?11:10)+amount.toLocaleString('en-US')
+  }
+  const priceLabel=i=>section===1?deckStyles[i][1]+' coins':section===0&&group?costText(i-1):priceText(itemPrice(studioKind(),i))
   const grid=visible.map(i=>{
    const status=locked(i)?priceLabel(i):equipped===i?'Equipped':passive?'':'Owned'
    const badge=equipped===i?'<span class="worn" aria-hidden="true">✓</span>':''
    const title=section===0||section===1||section===3?'<b class="itemName">'+list[i]+'</b>':section===2?'<b>'+list[i]+'</b>':''
-   return btn('sample'+i,displayArt(i)+badge+title+(locked(i)?'<span class="costLabel">'+status+'</span>':''),i===pick?'picked':'',[list[i],status].filter(Boolean).join(', '))
+   return btn('sample'+i,displayArt(i)+badge+title+(locked(i)?'<span class="costLabel" aria-hidden="true">'+priceTag(i)+'</span>':''),i===pick?'picked':'',[list[i],status].filter(Boolean).join(', '))
   }).join('')
   const verb=chatter?'Pin reaction':['Use avatar','Use frame','Use deck','Use effect','Use scene'][active]
   const action=passive?btn(group===1?'controls':'practice',group===1?'Change language':'Play a round','greenBtn'):pick===equipped?'<button class="using" disabled>✓ Equipped</button>':btn('equipChoice',locked(pick)?'Unlock · '+priceLabel(pick):verb,'greenBtn')
@@ -249,7 +294,7 @@ const Lobby=(()=>{
   else if(k==='replayFx'){Motion.clear();Motion.showcase($('demoStage'),group,pick)}
   else if(k==='equipChoice'){
    read()
-   if(locked(pick)){if(section===1)inspectDeck(pick);else act('face'+(pick-1));return true}
+   if(locked(pick)){if(section===1)inspectDeck(pick);else if(section===0&&group)act('face'+(pick-1));else unlockItem(studioKind(),pick,items()[pick]);return true}
    if(section===0){if(group)data.avatar=pick-1;else data.frame=pick}
    if(section===1)data.skin=pick
    if(section===2)data[effectKeys[group]]=pick
@@ -262,7 +307,7 @@ const Lobby=(()=>{
   return true
  }
  function controlPanel(){
-  return '<div class="controlBoard"><nav>'+btn('generalTab','General',soundPage?'':'chosenTab')+btn('soundTab','Sound',soundPage?'chosenTab':'')+'</nav><div class="controlMain"><div class="scrollSettings">'+(soundPage?btn('sound',icon('sound')+' Sound effects <b>'+(AudioFX.enabled?'On':'Off')+'</b>','toggleRow').replace('<button','<button aria-pressed="'+AudioFX.enabled+'"')+'<label class="volume">Volume<input type="range" id="levelSound" aria-label="Volume" value="'+Math.round(AudioFX.volume*100)+'"><output id="levelLabel">'+Math.round(AudioFX.volume*100)+'%</output></label>'+btn('listen','Play sample','greenBtn'):I18n.selector()+'<label class="languagePick"><span>Quick messages</span><select dir="auto" id="lang">'+Object.keys(reactionsByLanguage).map(l=>'<option '+(data.language===l?'selected':'')+'>'+l+'</option>').join('')+'</select></label><div id="messageSample"></div>'+prefs.map((_,i)=>btn('pref'+i,settingSample(i),'toggleRow').replace('<button','<button aria-pressed="'+isOpt(i)+'"')).join(''))+'</div><div class="settingsLinks">'+btn('privacy','Privacy','greenBtn')+btn('help','Help','greenBtn')+btn('style','Personalize','greenBtn')+'</div></div></div>'
+  return '<div class="controlBoard"><nav>'+btn('generalTab','General',soundPage?'':'chosenTab')+btn('soundTab','Sound',soundPage?'chosenTab':'')+'</nav><div class="controlMain"><div class="scrollSettings">'+(soundPage?btn('sound',icon('sound')+' Sound effects <b>'+(AudioFX.enabled?'On':'Off')+'</b>','toggleRow').replace('<button','<button aria-pressed="'+AudioFX.enabled+'"')+'<label class="volume">Volume<input type="range" id="levelSound" aria-label="Volume" value="'+Math.round(AudioFX.volume*100)+'"><output id="levelLabel">'+Math.round(AudioFX.volume*100)+'%</output></label>'+btn('listen','Play sample','greenBtn')+dropOptions():I18n.selector()+'<label class="languagePick"><span>Quick messages</span><select dir="auto" id="lang">'+Object.keys(reactionsByLanguage).map(l=>'<option '+(data.language===l?'selected':'')+'>'+l+'</option>').join('')+'</select></label><div id="messageSample"></div>'+prefs.map((_,i)=>btn('pref'+i,settingSample(i),'toggleRow').replace('<button','<button aria-pressed="'+isOpt(i)+'"')).join(''))+'</div><div class="settingsLinks">'+btn('privacy','Privacy','greenBtn')+btn('help','Help','greenBtn')+btn('style','Personalize','greenBtn')+'</div></div></div>'
  }
 
  const reducedEffects=()=>isOpt(2)||matchMedia('(prefers-reduced-motion: reduce)').matches
@@ -274,7 +319,7 @@ const Lobby=(()=>{
  function tableSample(){
   const n=$('playersCount').value,r=$('tableRules').value,s=$('turnLength').value,h=$('houseChoice').selectedIndex
   $('tableSample').innerHTML=`<div class="seatSample">${Array.from({length:n==='team'?4:+n},(_,i)=>`<span>${frame(n==='team'?i%2:0,i?opponentFace(i):avatar())}${i===0?'You':n==='team'&&i===2?'Partner':'Bot '+i}</span>`).join('')}<b>${s==='0'?'No timer':s+'s / turn'}</b></div>
-  <div class="previewRules"><div>${r==='wild'?art(3,'8'):r==='mercy'?art(0,'+2'):art(1,'7')}<span>${r==='wild'?'Play any 8 on any color.':r==='mercy'?'Start with ten cards each.':'Match a color, number or symbol.'}</span></div><div>${art(4,'Custom')}${effectCard(h)}<span>${effectsText[h]}</span></div></div>`
+  <div class="previewRules"><div>${r==='wild'?art(3,'8'):r==='mercy'?art(0,'+2'):art(1,'7')}<span>${r==='wild'?'Play any 8 on any color.':r==='mercy'?'Start with ten cards each.':'Match a color, number or symbol.'}</span></div><div>${art(4,'Custom')}${effectCard(h)}<span>${['The next player misses a turn.','Change direction. With two players, play again.','Draw two and miss a turn.'][h]}</span></div></div>`
  }
  function shopCards(i){
   return '<div class="shopFan">'+[[-1,''],[0,'7'],[2,'Reverse'],[4,'+4']].map(([c,r])=>art(c,r,i)).join('')+'</div>'
@@ -291,7 +336,9 @@ const Lobby=(()=>{
  function inspectDeck(i){
   const [name,cost]=deckStyles[i],owned=data.skins.includes(i),short=cost-data.gold
   pop('<h2>'+name+'</h2>'+shopCards(i)+btn('openDeck'+i+'01','View full deck','galleryLink')+'<p>'+(data.skin===i?'Currently equipped':owned?'In your collection':short>0?'Earn '+short+' more coins to unlock.':cost+' coins · '+(data.gold-cost)+' left after purchase')+'</p>'+
-   (data.skin===i||(!owned&&short>0)?'':btn('unlock'+i,owned?'Equip deck':'Unlock & equip','primary'))+btn('dismiss','Back','secondary'))
+   (data.skin===i||(!owned&&short>0)?'':btn('unlock'+i,owned?'Equip deck':'Unlock & equip','primary'))+
+   (owned||!cost?'':btn('gemDeck'+i,'Unlock with '+Catalog.gemsFor(cost)+' diamonds',data.gems>=Catalog.gemsFor(cost)?'secondary':'secondary dim'))+
+   (!owned&&short>0?btn('shopCoins','Get coins','plain'):'')+btn('dismiss','Back','secondary'))
  }
  function settingSample(i){
   const tips=['Review your card before playing it.','Use shapes to help identify colors.','Turn off card flights and particles.','A short buzz on supported devices.','Hide reactions at the table.','Hide incoming chat messages.','Pause friend requests and invites.','Change the lighting during play.']
@@ -324,7 +371,7 @@ const Lobby=(()=>{
   if(page==='customize')return wrap(head(3,'Build a table','Play locally with your choice of bots.')+`<form id="buildTable" class="buildTable">
   <label>Seats<select id="playersCount"><option value="4">4 players</option><option value="2">2 players</option><option value="3">3 players</option><option value="team">2 vs 2</option></select></label>
   <label>Rules<select id="tableRules"><option value="classic">Classic</option><option value="wild">Wild eights</option><option value="mercy">No Mercy</option></select></label>
-  <label>House Wild<select id="houseChoice">${['Skip','Reverse','+2'].map(x=>'<option>'+x+'</option>').join('')}</select></label>
+  <label>House Wild<select id="houseChoice">${['Skip','Reverse','+2'].map(x=>'<option value="'+x+'">'+x+'</option>').join('')}</select></label>
   <label>Turn timer<select id="turnLength"><option value="0">Off</option><option value="8">8 seconds</option><option value="15">15 seconds</option><option value="25">25 seconds</option></select></label>
   <div id="tableSample" aria-live="polite"></div><button class="goldBtn">Deal cards</button></form>`+btn('arcade','More modes','quiet'))
   if(page==='controls')return wrap(controlPanel())
@@ -492,9 +539,9 @@ const Lobby=(()=>{
     const text=quickWords()[i.reaction-1]
     if(!text)return
     i.text=text
-    showBubble(i.name+' · '+text,i.reaction-1)
+    showBubble(text,i.reaction-1,i.name)
    }
-   appendTable(i.name,i.text)
+   appendTable(i.name,i.text,false,i.reaction?i.reaction-1:-1)
    if(!modal.open||!$('tableFeed'))document.querySelector('.reactKey')?.classList.add('ping')
   }else if(!isOpt(5)&&Number.isInteger(i.ch)&&messages[i.ch]){
    if(i.ch===2&&!buddies.has(i.id)||i.ch===6&&(!data.group||i.group!==data.group.name))return
@@ -647,7 +694,7 @@ const Lobby=(()=>{
     const name=esc(data.playerName||'Player')
     const rows=[['badges',1,'Medals',medals+' of '+badgeList().length],['inventory',15,'Collection',(data.owned.length+1)+' avatars'],['matches',8,'History',data.matches.length+' recent'],['chatter',5,'Chatter','Reactions']]
     return wrap(`<div class="playerSheet">
-     <section class="profileHero">${editPortrait()}<div><div class="profileName"><h2>${name}</h2>${btn('renamePlayer','Edit','rename')}</div>
+     <section class="profileHero">${editPortrait()}<div><div class="profileName"><h2 ${data.playerName?'translate="no"':''}>${name}</h2>${btn('renamePlayer','Edit','rename')}</div>
      <span>${data.group?esc(data.group.name):'No club'} · Level ${level()}</span>
      <progress aria-label="Level progress" max="100" value="${data.cups%100}"></progress>
      <small>${100-data.cups%100} trophies to level ${level()+1}</small></div>
@@ -660,7 +707,7 @@ const Lobby=(()=>{
    return wrap(tabs(['stats','matches','ranks','standings','metrics'])+(page==='matches'?history:head(6,ranks[tier]+' league',tier===6?'Top league reached':(100-data.cups%100)+' trophies to '+ranks[tier+1])+`<div class="ladder">${ranks.map((t,i)=>'<span class="'+(i===tier?'here':'')+'">'+t+'<small>'+100*i+'</small></span>').join('')}</div><p>Personal progress · Ranked practice ${data.rating} · Browser playtest standings below.</p>${nearPanel()}${tabScores()}${btn('contest','Island Cup','goldBtn')}`))
   }
   if(page==='decks')return wrap(head(9,'Card collections','Preview both sides. Unlock a full deck with game coins.')+btn('avatars','Browse avatars','goldBtn')+'<div class="deckGrid">'+deckStyles.map(([name,cost],i)=>btn('skin'+i,`<div>${art(1,'7',i)}${art(-1,'',i)}</div>${name}<small>${data.skin===i?'Equipped':data.skins.includes(i)?'Equip':cost+' coins'}</small>`,'skinTile '+(i===data.skin?'equipped':''))).join('')+'</div>'+btn('style','Personalize','quiet'))
-  if(page==='themes')return wrap(head(3,'Table scenes','Choose the view for your next round.')+'<div class="skies">'+worlds.map((t,i)=>btn('sky'+i,sceneArt(i)+t+(sceneIndex()===i?' ✓':''))).join('')+'</div>'+btn('practice','Take a seat','goldBtn')+' '+btn('style','Personalize','quiet'))
+  if(page==='themes')return wrap(head(3,'Table scenes','Choose the view for your next round.')+'<div class="skies">'+worlds.map((t,i)=>btn('sky'+i,sceneArt(i)+t+(sceneIndex()===i?' ✓':ownsItem('scene',i)?'':' · '+priceText(itemPrice('scene',i))))).join('')+'</div>'+btn('practice','Take a seat','goldBtn')+' '+btn('style','Personalize','quiet'))
   if(page==='events')return wrap(tiles([['arcade',8,'Arcade','Blitz, knockout & more'],['groups',5,'My club','Plan a game night'],['contest',1,'Island Cup','Win 3 consecutive rounds'],['daily',6,'Daily deal','One hand each day'],['fun',8,'Fun Pack','Four bot challenges'],['missions',7,'Daily missions','Collect rewards']]))
   if(page==='social')return wrap(tabs(['social','chat','alerts'])+head(5,'Your contacts','Local contacts · Live presence and requests work between connected tabs.')+nearPanel()+
   (bus?'<div class="clubForm"><input id="peerSearch" placeholder="Find a player" aria-label="Find a player"></div><div id="peerList">'+peerButtons()+'</div>':'')+
@@ -713,6 +760,81 @@ const Lobby=(()=>{
   </div></section>`
  }
 
+ // The queue only previews a hold. A verified round root identifies the actual debit.
+ let heldRoom=null,payout=null
+ const quote=(m,team)=>m>1?'Entry '+10*m+' coins · Win '+m*(team?20:40)+(team?' each':' coins'):'Win 25 coins · No entry fee'
+ function canEnter(o){read();return data.gold>=10*(o.stake||0)}
+ function charge(id,o){
+  const fee=10*(o?.stake||0)
+  if(!fee)return true
+  read()
+  if(data.entries.includes(id)||data.paid.includes(id))return true
+  if(!id||active.stake!==o.stake||data.gold<fee)return false
+  data.entries=[...data.entries.slice(-79),id]
+  earn(-fee,0,'Table entry ×'+o.stake)
+  return true
+ }
+ const vault='<span class="coinSafe"><i></i></span>'
+ const wallet=n=>'<span class="potWallet">'+img(10)+'<b>'+n+'</b></span>'
+ const still=()=>isOpt(2)||matchMedia('(prefers-reduced-motion: reduce)').matches
+ function stream(from,to,delay=0){
+  if(!from||!to||still())return
+  const center=e=>{const b=e.getBoundingClientRect();return [b.left+b.width/2,b.top+b.height/2]}
+  const [x,y]=center(from),[u,v]=center(to)
+  for(let i=0;i<8;i++){
+   const el=document.createElement('span')
+   el.className='vaultFlight';el.innerHTML=img(10)
+   document.body.append(el)
+   const frames=Array.from({length:17},(_,j)=>{
+    const t=j/16,h=Math.sin(t*Math.PI)
+    return {opacity:Math.min(1,6*t,6*(1-t)),transform:'translate('+(x+(u-x)*t+h*(i-3.5)*9)+'px,'+(y+(v-y)*t-h*Math.min(85,y*.65))+'px) translate(-50%,-50%) rotateY('+t*540+'deg) scale('+(0.7+h*.5)+')'}
+   })
+   const a=el.animate(frames,{duration:560,delay:delay+i*54,fill:'both'})
+   a.onfinish=()=>el.remove()
+   const check=()=>{if(!from.isConnected||!to.isConnected){a.cancel();el.remove()}else if(el.isConnected)requestAnimationFrame(check)}
+   check()
+  }
+ }
+ function countMoney(el,start,amount,delay){
+  const at=performance.now()+delay
+  function step(t){
+   if(!el.isConnected)return
+   const k=still()?1:Math.max(0,Math.min(1,(t-at)/710))
+   el.textContent=start+Math.round(k*amount)
+   if(k<1)requestAnimationFrame(step)
+  }
+  requestAnimationFrame(step)
+ }
+ function hold(r){
+  const fee=r.options.stake*10,key=r.prior||r.code,first=key!==heldRoom
+  heldRoom=key
+  const box=$('warmup')
+  box.innerHTML=wallet(data.gold-fee)+'<span class="holdRow">'+vault+'<span><b>'+fee+' held · '+fee*4+' pot</b><br><small>Cancel before start for free</small></span></span>'
+  const safe=box.querySelector('.coinSafe'),cash=box.querySelector('.potWallet')
+  if(first){
+   stream(cash,safe,100);countMoney(cash.querySelector('b'),data.gold,-fee,150)
+   if(!still())safe.querySelector('i').animate([{transform:'rotateY(-106deg)'},{transform:'rotateY(0deg)'}],{duration:300,delay:875,fill:'backwards'})
+   setTimeout(()=>{if(safe.isConnected)AudioFX.cue('lock')},1110)
+  }
+ }
+ function showPot(board,g){
+  if(!payout)return
+  const {before,coins}=payout
+  payout=null
+  const layer=document.createElement('div')
+  layer.className='potReveal'
+  layer.innerHTML=vault+(coins?wallet(before):'')
+  board.append(layer)
+  const safe=layer.querySelector('.coinSafe'),cash=layer.querySelector('.potWallet')
+  if(!still())safe.querySelector('i').animate([{transform:'rotateY(0deg)'},{transform:'rotateY(-112deg)'}],{duration:380,fill:'forwards'})
+  AudioFX.cue('payout')
+  if(cash){stream(safe,cash,310);countMoney(cash.querySelector('b'),before,coins,740)}
+  g.players.forEach((p,i)=>{
+   if(i!==g.me&&g.winner>=0&&(i===g.winner||g.team&&i%2===g.winner%2))stream(safe,board.querySelector('[data-seat="'+i+'"] .avatar'),310)
+  })
+  if(!still())layer.animate([{opacity:1},{opacity:0}],{duration:260,delay:1730,fill:'forwards'})
+  setTimeout(()=>layer.remove(),2000)
+ }
  function wait(r){
   queueStart(r)
   const taken=r.names.filter(Boolean).length
@@ -730,7 +852,7 @@ const Lobby=(()=>{
    <div class="queueActions"><button class="inviteCopy" onclick="copyCode()">Copy invite code <b>${esc(r.code)}</b></button><button class="plain" onclick="home()">Cancel</button></div>
    <div id="warmup"><button onclick="queueQuiz()">Warm up</button></div>
   </div></section>`
-  queueQuiz()
+  if(r.options.stake)hold(r);else queueQuiz()
  }
 
  function editPortrait(){
@@ -740,8 +862,8 @@ const Lobby=(()=>{
  const profile=`<div class="profile">${btn('stats',frame(data.frame),'editPortrait','Player profile')}${btn('stats',`<span class="identity"><span ${data.playerName?'translate="no"':''}>${esc(data.playerName||'Player')}</span> <small>Lv. ${level()}</small><b>${img(6)}${data.cups}</b><progress max="100" value="${data.cups%100}"></progress></span>`,'playerStats','Player stats')}</div>`
  const back=btn(page==='style'?'exitStyle':backPage(),'<span>‹</span>'+labels[page],'back','Back to '+(labels[backPage()]||'lobby'))
  return `<div class="clubTop">${page==='home'?profile:back}<div class="wallet">
- ${btn('bank',img(10)+data.gold.toLocaleString('en-US')+'<b>+</b>','balance','Coin balance')}
- ${btn('pass',img(11)+data.gems+'<b>+</b>','balance','Gem balance')}
+ ${btn('shopCoins',img(10)+data.gold.toLocaleString('en-US')+'<b>+</b>','balance','Coin balance, buy coins')}
+ ${btn('shopGems',img(11)+data.gems+'<b>+</b>','balance','Diamond balance, buy diamonds')}
  ${btn('bank',img(12)+'Bank','bank')}
  </div>${btn('pass',`<span>Free Pass · ${Math.min(5,data.played-data.pass*5)}/5<progress value="${Math.min(5,data.played-data.pass*5)}" max="5"></progress></span>${img(8)}${readyPass()?'<small>!</small>':''}`,'pass','Free pass')}</div>`
  }
@@ -754,7 +876,7 @@ const Lobby=(()=>{
  function landing(){
  const tiles=[
  ['classic','ink',logo(),'Classic','Mode'],['wild','violet',img(0),'Go Wild','Wild eights'],['fun','mix',logo(),'Fun Pack','4 games'],['contest','amber',img(1),'Contest','Cup run'],['friends','leaf',img(2),'Play with','Friends']]
- const links=[['settings',4,'Settings'],['practice',8,'Practice'],['ranks',6,'League'],['gift',7,'Daily gift'],['style',15,'Personalize'],['social',5,'Contacts'],['decks',9,'Store'],['help',5,'Rules']]
+ const links=[['settings',4,'Settings'],['practice',8,'Practice'],['ranks',6,'League'],['gift',7,'Daily gift'],['style',15,'Personalize'],['social',5,'Contacts'],['shop',9,'Store'],['help',5,'Rules']]
  const progress=btn('pass',img(8)+'<span>Free pass · '+(readyPass()?'Reward ready':(data.played%5)+' of 5 rounds')+'<progress max="5" value="'+Math.min(5,data.played-data.pass*5)+'"></progress></span><b>›</b>','phonePass')
  return `${progress}${shortcuts()}<div class="rail modes">${tiles.filter(x=>mode!=='offline'||x[0]!=='friends').map(([id,c,im,t,s])=>btn(id,artCard(c,im,t,s)+modeScene(id),'cover',labels[id])).join('')}</div><nav class="clubNav">${links.filter(x=>mode!=='offline'||x[0]!=='friends').map(([id,i,l])=>btn(id,(id==='help'?icon('help'):img(i))+'<span>'+l+'</span>'+(id==='gift'&&giftReady()?'<i class="newGift"></i>':''),'navKey')).join('')}</nav>`
  }
@@ -775,9 +897,9 @@ const Lobby=(()=>{
   }).join('')
   const launch=unlocked?(mode==='offline'?'':btn('bot','Island bots','quiet'))+btn(mode==='offline'?'bot':'quick',(mode==='offline'?'Island bots':'Online')+' · '+(team?'2v2':'Single'),'goldBtn'):btn('bank','View bank','goldBtn')
   return `<div class="selection ${wild?'wildTables':''}">${switcher()}<div class="rail tables">${entries}</div>
-   <div class="startRow"><div class="tierInfo"><b>${rules}</b><small>${unlocked?'Win '+mult*25+' coins · No entry fee':'Collect '+(threshold-data.gold)+' more coins to unlock this table.'}</small></div>
+   <div class="startRow"><div class="tierInfo"><b>${rules}</b><small>${unlocked?quote(mult,team):'Collect '+(threshold-data.gold)+' more coins to unlock this table.'}</small></div>
    <div class="launch">${launch}</div></div>
-   ${unlocked&&mode!=='offline'?'<small class="deckHint">Island bots · 113 cards &nbsp; / &nbsp; Online · 88 cards</small>':''}</div>`
+   ${unlocked&&mode!=='offline'?'<small class="deckHint">Island bots · '+(wild?113:108)+' cards &nbsp; / &nbsp; Online · 88 cards</small>':''}</div>`
  }
 
  function fun(){
@@ -798,7 +920,7 @@ const Lobby=(()=>{
  }
  function extra(){
  if(page==='contest')return panel(1,'ONO Island Cup','<p>'+desc.contest+'</p><div class="cupSteps">'+[1,2,3].map(i=>'<b class="'+(i<=data.stage?'done':'')+'">'+(i<=data.stage?'✓':i)+'</b>').join('')+'</div><p>Champion bonus · 300 coins and 5 gems</p>',btn('cup','Play round '+(data.stage+1),'goldBtn'))
- if(page==='bank')return panel(12,'Your bank',`<p>${data.gold} coins · ${data.gems} gems</p><p>Earn points by playing rounds and collecting daily gifts. These points stay on this device and have no cash value.</p>${data.history.slice(0,3).map(([t,g,m])=>'<div class="line"><span>'+esc(t)+'</span><b>'+[g?(g>0?'+':'')+g+' coins':'',m?(m>0?'+':'')+m+' gems':''].filter(Boolean).join(' · ')+'</b></div>').join('')}`,btn('gift','Daily gift','goldBtn'))
+ if(page==='bank')return panel(12,'Your bank',`<p>${data.gold} coins · ${data.gems} gems</p><p>Earn points by playing rounds and collecting daily gifts. Signed in with Pi, your balance is backed up to your Pi account; otherwise it stays on this device. Coins and diamonds have no cash value.</p>${data.history.slice(0,3).map(([t,g,m])=>'<div class="line"><span>'+esc(t)+'</span><b>'+[g?(g>0?'+':'')+g+' coins':'',m?(m>0?'+':'')+m+' gems':''].filter(Boolean).join(' · ')+'</b></div>').join('')}`,btn('gift','Daily gift','goldBtn'))
  if(page==='league')return panel(6,'Level '+level(),`<p>${data.cups} trophies · ${data.wins} wins · ${data.played} games</p><progress max="100" value="${data.cups%100}"></progress><p>${100-data.cups%100} trophies to the next level. Wins earn 20 trophies and other completed games earn 5.</p>`,btn('contest','Enter contest','goldBtn'))
  if(page==='pass')return panel(8,'Free pass',`<p>Finish five rounds to earn 5 gems and 100 coins.</p><progress max="5" value="${Math.min(5,data.played-data.pass*5)}"></progress><p>${Math.min(5,data.played-data.pass*5)} / 5 rounds</p>`,readyPass()?btn('redeem','Claim reward','goldBtn'):btn('classic','Play Classic','goldBtn'))
  if(page==='profile')return panel(13,'Player · Level '+level(),`<p>${data.played} rounds · ${data.wins} wins</p><p>Your lobby avatar and progress are saved in this browser.</p>`,btn('collection','Change avatar','goldBtn'))
@@ -817,9 +939,11 @@ const Lobby=(()=>{
   team=false;tier=0
  }
  page=to;read()
+ clearTimeout(giftTimer)
+ if(page==='home')giftTimer=setTimeout(morningGift,900)
  if(page==='style'){pick=chosen();labels.style=section===4?'Chatter':'Personalize'}
  document.body.className='lobby club '+(page==='home'?'clubHome':'clubSub')
- main.innerHTML=`<section class="clubScreen">${header()}${page==='home'?landing():page==='classic'||page==='wild'?picker():page==='fun'?fun():page==='friends'?friendPage():pageLabels[page]?islandPage():extra()}</section>`
+ main.innerHTML=`<section class="clubScreen">${header()}${page==='home'?landing():page==='classic'||page==='wild'?picker():page==='fun'?fun():page==='friends'?friendPage():page==='shop'?shopPage():pageLabels[page]?islandPage():extra()}</section>`
  bindPages()
  if(page==='friends'&&$('joinCode')&&!code){const invite=location.hash.slice(1).toUpperCase();if(/^[0-9A-F]{6}$/.test(invite))$('joinCode').value=invite}
  if(!saved)note('Progress is temporary in this browser.')
@@ -833,7 +957,26 @@ const Lobby=(()=>{
   $('roomForm').onsubmit=e=>{e.preventDefault();active={};connect('join',$('joinCode').value.toUpperCase())}
  }
  }
+ let giftTimer,shownDay=''
+ function morningGift(){
+  clearTimeout(giftTimer)
+  const today=date(),now=new Date()
+  if(document.hidden||!document.body.classList.contains('clubHome'))return
+  if(now.getHours()>=8&&shownDay!==today&&!modal.open&&!location.hash){
+   read()
+   let shown=false
+   try{shown=localStorage.getItem('ono-gift-prompt')===today}catch{}
+   if(!shown&&giftReady()&&!isOpt(6))gift()
+   if(shown||!giftReady())shownDay=today
+  }
+  // Recheck the device's local clock even after a time-zone change or sleep.
+  giftTimer=setTimeout(morningGift,60000-now.getSeconds()*1000)
+ }
+ document.addEventListener('visibilitychange',morningGift)
+ window.addEventListener('pageshow',()=>{clearTimeout(giftTimer);giftTimer=setTimeout(morningGift,900)})
  function gift(){
+ shownDay=date()
+ try{localStorage.setItem('ono-gift-prompt',shownDay)}catch{}
  read()
  const taken=!giftReady(),streak=taken?data.streak:dayNumber(date())-dayNumber(data.day)===1?data.streak+1:1
  const bonus=Math.min(7,streak)*10
@@ -856,6 +999,92 @@ const Lobby=(()=>{
  function settings(){
  pop('<h2>Settings</h2>'+btn('sound',AudioFX.enabled?'Mute sounds':'Enable sounds','secondary')+'<label class="volume">Volume<input aria-label="Volume" type="range" value="'+(AudioFX.enabled?Math.round(AudioFX.volume*100):0)+'" oninput="AudioFX.set(this.value>0,this.value/100);soundUI()" onchange="Lobby.settings();AudioFX.cue(\'turn\')"></label>'+btn('help','How to play','secondary')+btn('openControls','Play settings','secondary')+btn('privacy','Privacy','secondary')+btn('dismiss','Done','primary'))
  }
+ // ---- Store. app.js runs the Pi payment flow and the server checks and credits each
+ // purchase; this part draws the shelves and applies delivered rewards to the profile.
+ let shopTab=0,store={ready:false,reason:'',owned:[],monthly:null,busy:''}
+ const shopTabs=['Offers','Coins','Diamonds','Items']
+ function setStore(next){store={...store,...next};if(page==='shop'&&document.body.classList.contains('club'))show('shop')}
+ function packArt(p){
+  if(p.kind==='offer')return '<span class="packArt packGift">'+img(p.id==='starter'?7:12)+'</span>'
+  const tier=Number(p.id.at(-1))
+  return '<span class="packArt" data-tier="'+tier+'">'+Array.from({length:tier},()=>img(p.kind==='gems'?11:10)).join('')+'</span>'
+ }
+ function packCard(p){
+  const base=p.bonus?Math.round((p.gold||p.gems)/(1+p.bonus/100)):0
+  const amounts=[p.gold?'<b>'+img(10)+p.gold.toLocaleString('en-US')+'</b>':'',p.gems?'<b>'+img(11)+p.gems.toLocaleString('en-US')+'</b>':''].join('')+(base?'<s>'+base.toLocaleString('en-US')+'</s>':'')
+  const ribbon=p.bonus?'<span class="packRibbon">+'+p.bonus+'% bonus</span>':p.id==='starter'?'<span class="packRibbon">Best value</span>':''
+  const card=p.id==='monthly'&&store.monthly,left=card?Math.max(1,Math.ceil((store.monthly.until-Date.now())/86400000)):0
+  let action
+  if(store.owned.includes(p.id))action='<button class="using" disabled>Owned</button>'
+  else if(card)action=store.monthly.claimable?btn('claimMonthly','Collect today','goldBtn'):'<button class="using" disabled>Collected · '+left+' days left</button>'
+  else action=btn('buy'+p.id,store.busy===p.id?'Waiting for Pi…':'π '+p.pi,'greenBtn packPrice',p.name+', '+p.pi+' Pi')
+  return `<article class="packCard pack-${p.kind}">${ribbon}${packArt(p)}<h3>${p.name}</h3><div class="packAmounts">${amounts}</div>${p.note?'<small>'+p.note+'</small>':''}${action}</article>`
+ }
+ function shopPage(){
+  const tabs='<div class="topTabs shopTabs" role="tablist">'+shopTabs.map((t,i)=>btn('shopTab'+i,t,i===shopTab?'chosenTab':'')).join('')+'</div>'
+  const kind=['offer','coins','gems'][shopTab]
+  const status=store.ready?'':'<p class="shopNote" role="status">'+esc(store.reason||'Sign in with Pi in Pi Browser to buy.')+(store.signIn?btn('piSignIn','Sign in with Pi','goldBtn'):'')+'</p>'
+  const itemCard=([key,asset,t,sub])=>`<article class="packCard pack-item"><span class="packArt packGift">${img(asset)}</span><h3>${t}</h3><small>${sub}</small>${btn(key,'Browse','goldBtn')}</article>`
+  const body=shopTab===3?'<div class="packGrid">'+[['decks',9,'Card decks','300 to 2,000 coins'],['store',13,'Avatars','400 coins to 40 diamonds'],['closet0',8,'Frames','300 coins to 40 diamonds'],['closet2',6,'Effects','400 coins to 30 diamonds'],['closet3',15,'Scenes','300 coins to 50 diamonds'],['chatter',5,'Stickers','200 coins to 15 diamonds']].map(itemCard).join('')+'</div>'
+   :'<div class="packGrid'+(kind==='offer'?' offers':'')+'">'+Catalog.products.filter(p=>p.kind===kind).map(packCard).join('')+'</div>'
+  return `<div class="shopWrap">${tabs}${status}${body}<p class="shopFine">Paid in Pi through Pi Browser. Coins and diamonds are for ONO only, have no cash value and cannot be withdrawn or traded. Purchases are saved to your Pi account.</p></div>`
+ }
+ let receiptTx=''
+ function receipt({product,paymentId,txid}){
+  read();receiptTx=txid
+  const short=v=>v.length>16?v.slice(0,8)+'…'+v.slice(-6):v
+  const row=(label,value)=>'<div class="receiptRow"><span>'+label+'</span><b>'+value+'</b></div>'
+  const got=[product.gold?img(10)+product.gold.toLocaleString('en-US')+' coins':'',product.gems?img(11)+product.gems.toLocaleString('en-US')+' diamonds':''].filter(Boolean).join('<br>')
+  pop('<div class="receipt"><div class="receiptHead"><span class="receiptTick" aria-hidden="true">✓</span><div><h2>Purchase complete</h2><h3>'+product.name+'</h3></div>'+packArt(product)+'</div>'+
+   row('You got',got)+(product.daily?row('Daily for '+product.days+' days',product.daily.gold+' coins + '+product.daily.gems+' diamonds'):'')+
+   row('Paid','π '+product.pi)+row('Date',esc(new Date().toLocaleString()))+row('Payment ID','<span translate="no">'+esc(short(paymentId))+'</span>')+
+   row('Transaction','<span translate="no">'+esc(short(txid))+'</span> '+btn('copyTx','Copy','quiet copyTx'))+
+   row('New balance',img(10)+data.gold.toLocaleString('en-US')+' · '+img(11)+data.gems.toLocaleString('en-US'))+
+   '<p class="receiptFine">Look up the transaction ID on blockexplorer.minepi.com. Coins and diamonds have no cash value.</p>'+btn('dismiss','Done','primary')+'</div>')
+ }
+ function shopAct(k){
+  const own=/^own-(frame|playFx|callFx|wildFx|finale|scene|sticker)-([0-9]{1,2})-(g|d)$/.exec(k)
+  if(own){buyItem(own[1],+own[2],own[3]==='d');return true}
+  if(k==='copyTx'){navigator.clipboard?.writeText(receiptTx).then(()=>note('Transaction ID copied'),e=>note('Copy failed: '+e.message));return true}
+  if(/^shopTab[0-3]$/.test(k)){shopTab=+k.at(-1);show('shop');return true}
+  if(k==='shop'||k==='shopCoins'||k==='shopGems'){shopTab=k==='shopCoins'?1:k==='shopGems'?2:0;if(modal.open)closePop();show('shop');return true}
+  if(k.startsWith('buy')&&Catalog.find(k.slice(3))){window.buyProduct?.(k.slice(3));return true}
+  if(k==='claimMonthly'){window.claimMonthly?.();return true}
+  if(k==='piSignIn'){window.piGate?.();return true}
+  const gemDeck=/^gemDeck([0-7])$/.exec(k),gemFace=/^gemFace([0-9]|1[0-9]|2[0-7])$/.exec(k)
+  if(gemDeck||gemFace){
+   read()
+   const i=+(gemDeck||gemFace)[1],[name,cost]=gemDeck?deckStyles[i]:[avatarNames[i+1],price(i)],gems=Catalog.gemsFor(cost)
+   if(gemDeck?data.skins.includes(i):data.owned.includes(i))return true
+   if(data.gems<gems){closePop();shopTab=2;show('shop');note('You need '+(gems-data.gems)+' more diamonds.');return true}
+   if(gemDeck){data.skins.push(i);data.skin=i}else{data.owned.push(i);data.avatar=i}
+   earn(0,-gems,name);closePop();show(page);note(name+' unlocked')
+   return true
+  }
+  return false
+ }
+ // The server sends running totals of coins and diamonds bought (purchases plus monthly
+ // card claims). The profile remembers the totals already added, so only new purchases are
+ // added and repeating a sync never adds them twice.
+ function syncBought(totals){
+  read()
+  const gold=Math.max(0,totals.gold-data.bought.gold),gems=Math.max(0,totals.gems-data.bought.gems)
+  if(!gold&&!gems)return null
+  data.gold+=gold;data.gems+=gems;data.bought={gold:totals.gold,gems:totals.gems}
+  data.history.unshift(['Pi store',gold,gems]);data.history.length=Math.min(8,data.history.length)
+  save()
+  if(document.body.classList.contains('club'))show(page)
+  return {gold,gems}
+ }
+ const snapshot=()=>{read();return JSON.stringify(data)}
+ // A device with untouched progress adopts the account's cloud copy on sign-in.
+ const fresh=()=>{read();return data.played===0&&!data.bought.gold&&!data.bought.gems&&data.gold===defaults.gold&&data.gems===defaults.gems}
+ function restore(text){
+  const next=JSON.parse(text)
+  if(!next||typeof next!=='object'||Array.isArray(next))throw Error('Cloud profile is not an object')
+  data={...JSON.parse(JSON.stringify(defaults)),...next};save();read();I18n.use(data.locale)
+  if(document.body.classList.contains('club'))show(page)
+ }
  function act(k){
  // Another tab may have changed the profile since this page rendered; mutate the fresh copy.
  read()
@@ -867,6 +1096,7 @@ const Lobby=(()=>{
   return
  }
  if(/^(gallery|openDeck)[0-7][0-4][01]$/.test(k))return fullDeck(+k.at(-3),+k.at(-2),+k.at(-1))
+ if(shopAct(k))return
  if(studioAct(k)||interact(k)||arcadeAction(k))return
  if(k==='openControls'){closePop();return show('controls')}
  if(/^watch\d+$/.test(k)){
@@ -892,7 +1122,7 @@ const Lobby=(()=>{
   return info('Practice','Try a different card.')
  }
  if(k.startsWith('house')){data.custom=['Skip','Reverse','+2'][+k.slice(5)];save();return show(page)}
- if(k.startsWith('sky')){chooseScene(+k.slice(3));save();return show(page)}
+ if(k.startsWith('sky')){const i=+k.slice(3);if(!ownsItem('scene',i))return unlockItem('scene',i,worlds[i]);chooseScene(i);save();return show(page)}
  if(k==='dealToday')return practice({daily:date(),custom:'Skip'},'daily-'+date())
  if(k==='shareDay')return shareText('ONO Daily Deal · '+data.daily.day+' · '+data.daily.result+' in '+data.daily.turns+' turns. Can you beat my hand?')
  if(k.startsWith('task')){
@@ -942,7 +1172,7 @@ const Lobby=(()=>{
  if(k.startsWith('tier')){tier=Number(k.slice(4));show(page);document.querySelector('.picked').scrollIntoView({inline:'center',block:'nearest'});return}
  if(k==='quick'||k==='bot'){
   const [mult,min]=tiers()[tier];read();if(data.gold<min)return show(page)
-  active={variant:page,team,mult}
+  active={variant:page,team,mult,stake:mult>1?mult:undefined,standard:k==='bot'&&page==='classic'}
   if(k==='bot')practice(active);else connect('quick')
   return
  }
@@ -960,7 +1190,7 @@ const Lobby=(()=>{
   read();const i=Number(k.replace(/^(face|chooseFace)/,''))
   if(k.startsWith('face')){
    const owned=i<0||data.owned.includes(i),amount=price(i),unit=usesGems(i)?' gems':' coins',balance=usesGems(i)?data.gems:data.gold
-   return pop('<h2>'+avatarNames[i+1]+'</h2><div class="bigFace">'+frame(data.frame,i<0?img(13):faces[i])+'</div><p>'+(owned?'Your '+frameNames[data.frame].toLowerCase()+' frame':balance<amount?'Earn '+(amount-balance)+unit+' to unlock.':amount+unit+' · '+(balance-amount)+unit+' left after purchase')+'</p>'+(owned||balance>=amount?btn('chooseFace'+i,owned?'Use avatar':'Unlock & use','primary'):'')+btn('dismiss','Cancel','secondary'))
+   return pop('<h2>'+avatarNames[i+1]+'</h2><div class="bigFace">'+frame(data.frame,i<0?img(13):faces[i])+'</div><p>'+(owned?'Your '+frameNames[data.frame].toLowerCase()+' frame':balance<amount?'Earn '+(amount-balance)+unit+' to unlock.':amount+unit+' · '+(balance-amount)+unit+' left after purchase')+'</p>'+(owned||balance>=amount?btn('chooseFace'+i,owned?'Use avatar':'Unlock & use','primary'):'')+(owned||usesGems(i)?'':btn('gemFace'+i,'Unlock with '+Catalog.gemsFor(amount)+' diamonds','secondary'))+(!owned&&balance<amount?btn(usesGems(i)?'shopGems':'shopCoins',usesGems(i)?'Get diamonds':'Get coins','plain'):'')+btn('dismiss','Cancel','secondary'))
   }
   closePop()
   if(i>=0&&!data.owned.includes(i)){
@@ -976,12 +1206,13 @@ const Lobby=(()=>{
  document.addEventListener('DOMContentLoaded',()=>modal.addEventListener('close',()=>{if(!modal.open)modal.classList.remove('giftBox')}))
  const won=g=>!active.watch&&g.winner>=0&&(g.winner===g.me||g.team&&g.winner%2===g.me%2)
  function reward(g,id,a){
+  payout=null
   if(active.watch){result='Spectator · No rewards';return}
   if(active.lesson){result='Card lesson · Practice only';return}
   read();data.metrics.ends++;save();if(data.paid.includes(id)||active.daily&&data.daily?.day===active.daily){result='Practice repeat · No extra rewards';return}
   data.paid.push(id);data.paid=data.paid.slice(-80)
   const win=won(g)
-  const turns=a.steps.filter(s=>s.i===g.me).length,wild=a.steps.filter(s=>s.i===g.me&&s.x?.c===4).length
+  const turns=a.steps.filter(s=>s.i===g.me&&s.index>=-1).length,wild=a.steps.filter(s=>s.i===g.me&&s.x?.c===4).length
   const entry={day:date(),title:active.daily?'Daily deal':title(g),result:g.winner===-1?'Draw':win?'Win':'Loss',turns}
   remember(g,id,a);entry.id=id;advanceScore(g,a,entry,win);data.matches=[entry,...data.matches].slice(0,12)
   data.tasks.rounds++;data.tasks.wild+=wild;data.wilds+=wild
@@ -996,9 +1227,15 @@ const Lobby=(()=>{
   }
   if(active.event==='Ranked practice')detail='Rating '+data.rating+' · '
   if(active.event==='Knockout')detail=win?(active.seats===2?'Champion! ':'Advanced · '):'Eliminated · '
+  const fee=(a.options?.stake||0)*10
+  if(fee){
+   coins=g.winner<0?fee:win?fee*(g.team?2:4):0
+   detail=(g.winner<0?'Entry returned':win?'Prize':'Entry')+' · −'+fee+' coins · '
+  }
+  if(fee||win)payout={before:data.gold,coins,fee}
   earn(coins,gems,title(g));result=detail+'+'+coins+' coins · +'+trophies+' trophies'
  }
  // A Pi sign-in replaces the editable display name with the verified Pi username.
  function signedIn(name){read();data.playerName=name;save();if(page==='home'&&document.body.classList.contains('clubHome'))show()}
- return {signedIn,setLocale,gear:()=>img(4),playerLabel:()=>data.playerName||"You",seatFace:opponentFace,portrait:()=>frame(data.frame),sticker,stickerIndex:()=>data.sticker,effect:i=>data[effectKeys[i]],invitePeer:(id,r)=>send('queue',{code:r.code,label:'Private table',until:Date.now()+60000},id),isOpt,quickWords,tableSend,connected:()=>!!bus,localMode,extra:()=>active,began,wait,privateRoom,shareText,shareDaily:()=>act('shareDay'),daily:()=>active.daily,lesson:()=>active.lesson,skin:()=>data.skin,custom:()=>data.custom,sky:()=>data.sky,selectedPair,home:()=>show(),settings,seed,rule,title,won,begin:o=>{active=o;result=''},options:()=>Game.config(active),accept:o=>{active={mult:active.mult,...o};result=''},reward,report:()=>'<p class="report">'+result+'</p><p>Free pass · '+(readyPass()?'Reward ready in the lobby':(data.played%5)+' / 5 rounds')+'</p>',nextLabel:()=>active.event==='Knockout'&&active.advance&&active.seats>2?'Next round':active.lesson?'Retry card':active.variant==='contest'&&data.stage?'Next round':'Play again',again}
+ return {canEnter,charge,showPot,quote,stickerOwned:i=>ownsItem('sticker',i),setStore,syncBought,receipt,snapshot,fresh,restore,onSave:fn=>{afterSave=fn},signedIn,setLocale,chatFace:avatar,gear:()=>img(4),playerLabel:()=>data.playerName||"You",seatFace:opponentFace,portrait:()=>frame(data.frame),sticker,stickerIndex:()=>data.sticker,effect:i=>data[effectKeys[i]],invitePeer:(id,r)=>send('queue',{code:r.code,label:'Private table',until:Date.now()+60000},id),isOpt,quickWords,tableSend,connected:()=>!!bus,localMode,extra:()=>active,began,wait,privateRoom,shareText,shareDaily:()=>act('shareDay'),daily:()=>active.daily,lesson:()=>active.lesson,skin:()=>data.skin,custom:()=>data.custom,sky:()=>data.sky,selectedPair,home:()=>show(),settings,seed,rule,title,won,begin:o=>{active=o;result=''},options:()=>Game.config(active),accept:o=>{active={mult:o.stake||1,...o};result=''},reward,report:()=>'<p class="report">'+result+'</p><p>Free pass · '+(readyPass()?'Reward ready in the lobby':(data.played%5)+' / 5 rounds')+'</p>',nextLabel:()=>active.stake?'Play again · '+10*active.stake+' coins':active.event==='Knockout'&&active.advance&&active.seats>2?'Next round':active.lesson?'Retry card':active.variant==='contest'&&data.stage?'Next round':'Play again',again}
 })()

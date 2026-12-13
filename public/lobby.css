@@ -677,21 +677,6 @@ nav button.chosenTab{background:linear-gradient(120deg,#ffdb63,#ff8c26);text-sha
 .miniFX[data-kind="1"]>svg{visibility:hidden}
 .miniFX .picture{width:47%}
 .showFx{position:absolute;left:50%;top:50%;translate:-50% -50%;pointer-events:none;z-index:32;aspect-ratio:1;display:grid;place-items:center;container-type:inline-size}
-.pulseArt{width:100%;filter:drop-shadow(0 2px 2px #162f5966)}
-.showFx:not(.pausedFx) .pulseArt{animation:arrive .86s both}
-.showFx.effect1:not(.pausedFx) .pulseArt{animation:spinFx .95s both}
-.showFx.effect2:not(.pausedFx) .pulseArt{animation:fallFx 1.12s both}
-.showFx.effect3:not(.pausedFx) .pulseArt{animation:blastFx .8s both}
-.callStamp,.showFx b,.colorStamp{position:absolute;width:84%;rotate:-14deg;text-align:center;filter:drop-shadow(0 3px 2px #1a204976)}
-.callStamp i{position:absolute;bottom:72%;left:30%;font-size:39cqw;line-height:1;color:gold}
-.showFx b{font-size:20cqw;color:#ffed70;text-shadow:0 3px #762243;line-height:1}
-.colorStamp{display:grid;place-items:center;rotate:0deg;background:var(--chosen);border:2px solid white;width:40%;aspect-ratio:1;border-radius:100%;font-size:20cqw;color:white}
-.showFx:not(.pausedFx)>span,.showFx:not(.pausedFx)>b{animation:stamp 1.19s both}
-@keyframes arrive{from{scale:.18}45%{scale:1.1;opacity:1}to{rotate:40deg;scale:1.24;opacity:0}}
-@keyframes spinFx{from{rotate:-300deg;scale:.3}60%{scale:1;opacity:1}to{rotate:90deg;scale:1.15;opacity:0}}
-@keyframes fallFx{from{scale:.25}35%{scale:1;transform:translateY(-10%)}65%{opacity:1}to{rotate:45deg;transform:translateY(28%);opacity:0}}
-@keyframes blastFx{0%,26%{scale:.24}20%,40%{scale:1.12;opacity:1}to{scale:1.45;opacity:0}}
-@keyframes stamp{0%,100%{scale:.4;opacity:0}20%{scale:1.16;opacity:1}36%,83%{scale:1;opacity:1}}
 .objectView .bunny{height:90%;max-width:95%;max-height:clamp(135px,26vh,270px);animation:bobMascot 1.9s ease-in-out infinite}
 .itemGrid .bunny{width:76%}
 .bunny{filter:drop-shadow(0 3px 2px #0b326480)}
@@ -882,8 +867,8 @@ svg.print{border-radius:9% / 6.43%;background-repeat:no-repeat;overflow:hidden;a
  .playing .board .your{padding:.45em .7em}
  .playing .board .your button{min-height:20px}
 }
-.skipSign{z-index:45;pointer-events:none;position:fixed;width:min(30vh,44vw);aspect-ratio:1;translate:-50% -50%;animation:skipPunch .96s both;display:grid;place-items:center}
-.skipSign:before{content:'';position:absolute;inset:-50%;border-radius:50%;background:repeating-conic-gradient(#fff491a6 0 8deg,transparent 8deg 23deg);mask-image:radial-gradient(black 0%,transparent 72%);animation:turnBurst .96s linear}
+.skipSign{z-index:45;pointer-events:none;position:fixed;width:min(30vh,44vw);aspect-ratio:1;translate:-50% -50%;display:grid;place-items:center}
+.skipSign:before{content:'';position:absolute;inset:-24%;border-radius:50%;background:repeating-conic-gradient(#fff491a6 0 8deg,transparent 8deg 23deg);mask-image:radial-gradient(black 0%,transparent 72%);animation:turnBurst .96s linear}
 .skipSign i{display:block;width:100%;aspect-ratio:1;border-radius:50%;background:var(--face);position:relative;box-shadow:0 1.6vh var(--base),0 2vh 15px #633925b3,inset 0 2px 1px #ffffff85;transform:perspective(700px) rotateX(26deg)}
 .skipSign i:before{content:'';position:absolute;inset:17%;border-radius:50%;background:#ffcc6a;box-shadow:inset 0 1.6vh var(--base)}
 .skipSign i:after{content:'';position:absolute;inset:42% 4%;transform:rotate(-48deg);background:var(--face);box-shadow:0 .8vh var(--base)}
@@ -2110,4 +2095,274 @@ html:is(:lang(ar),:lang(hi)) :is(button,select,label,h2,p,span,b,strong,em,small
 @media(orientation:portrait){
  .skyTools .skyQuick{display:none}
  .playing .skyTable:not(.showdown) .skyTools .skyCup{display:block;top:auto;left:calc(2 * max(19.7%,calc(4% + 53px)) - 3.65%)}
+}
+
+/* Store: category column on the left in landscape (tabs on top in portrait), pack cards on the right. */
+.shopWrap{display:grid;grid-template-columns:minmax(7.5em,15%) 1fr;grid-template-rows:auto 1fr auto;gap:.7em 1.1em;width:100%;flex:1;margin-top:1em;min-height:0}
+.shopTabs{grid-row:1/4;display:flex;flex-direction:column;gap:.5em;align-self:start}
+.shopTabs button{width:100%;padding:.85em .6em;border-radius:.8em}
+.shopNote{grid-column:2;margin:0;display:flex;align-items:center;justify-content:center;gap:.8em;flex-wrap:wrap;background:#ffffffd9;color:#3c3350;border-radius:.8em;padding:.55em 1em;font-size:.85em;text-align:center}
+.shopNote .goldBtn{font-size:.95em;padding:.45em 1em}
+.packGrid{grid-column:2;display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:.8em;align-content:start}
+.packGrid.offers{grid-template-columns:repeat(2,minmax(0,1fr))}
+.packCard{position:relative;display:flex;flex-direction:column;align-items:center;gap:.35em;padding:1.4em .6em .7em;border-radius:1.1em;background:linear-gradient(#fff,#e9f3ff);box-shadow:inset 0 -.3em #c9dbf3,0 .35em .9em #1b1f4a33;color:#30294a;text-align:center;overflow:hidden}
+.packCard.pack-gems{background:linear-gradient(#fbf6ff,#ece0ff);box-shadow:inset 0 -.3em #d7c4f5,0 .35em .9em #1b1f4a33}
+.packCard.pack-offer{background:linear-gradient(#fff9e8,#ffe7b3);box-shadow:inset 0 -.3em #f3c96c,0 .35em .9em #1b1f4a33}
+.packCard h3{margin:0;font-size:1em}
+.packCard small{font-size:.68em;color:#5d5674;font-weight:700;line-height:1.25;max-width:22em}
+.packRibbon{position:absolute;top:0;right:0;background:linear-gradient(#ff6d6d,#e0344b);color:#fff;font-size:.62em;padding:.35em .8em;border-radius:0 1.6em 0 1em;box-shadow:0 2px 4px #0003;white-space:nowrap}
+.packArt{display:flex;justify-content:center;align-items:flex-end;height:3.6em}
+.packArt .picture{width:2.6em;margin:0 -.75em;filter:none}
+.packArt[data-tier="1"] .picture{width:3.1em}
+.packArt[data-tier="4"] .picture{width:2.3em;margin:0 -.85em}
+.packArt.packGift .picture{width:3.5em}
+.packAmounts{display:flex;gap:.7em;justify-content:center;flex-wrap:wrap}
+.packAmounts b{display:flex;align-items:center;gap:.15em;font-size:1.05em}
+.packAmounts .picture{width:1.5em;filter:none}
+.packAmounts s{align-self:center;font-size:.72em;color:#8a83a3;text-decoration-thickness:.12em;text-decoration-color:#e0344b}
+.packCard>button{margin-top:auto;width:100%;font-size:.92em;padding:.55em .4em}
+.packCard>button.using{background:#d9d6e4;color:#5d5674;border:0;border-radius:.7em}
+.packPrice{letter-spacing:.02em}
+.shopFine{grid-column:2;margin:0;font-size:.6em;font-weight:700;opacity:.82;text-align:center}
+button.dim{opacity:.6}
+@media(orientation:portrait){
+ .shopWrap{grid-template-columns:1fr;grid-template-rows:auto}
+ .shopTabs{grid-row:auto;flex-direction:row;overflow-x:auto}
+ .shopTabs button{flex:1;padding:.6em .4em}
+ .shopNote,.packGrid,.shopFine{grid-column:1}
+ .packGrid{grid-template-columns:repeat(2,minmax(0,1fr))}
+ .packGrid.offers{grid-template-columns:1fr}
+}
+@media(orientation:landscape) and (max-height:560px){
+ .shopWrap{margin-top:.4em;gap:.45em .8em}
+ .packCard{padding:1.1em .45em .5em;gap:.2em}
+ .packArt{height:2.7em}
+ .packCard small{font-size:.6em}
+}
+
+/* A live turn remains interactive while the previous hand is settling. */
+.playing .skyTable.moving.interactiveTurn:not(.showdown) .hand,
+.playing .skyTable.moving.interactiveTurn:not(.showdown) .hand button.card.ready,
+.playing .skyTable.moving.interactiveTurn:not(.showdown) .hand button[data-blocked],
+.playing .skyTable.moving.interactiveTurn:not(.showdown) .felt .deck.ready{pointer-events:auto}
+.playing .skyTable .hand button.card,.playing .skyTable .felt button.deck{
+ touch-action:manipulation;-webkit-tap-highlight-color:transparent;-webkit-touch-callout:none;user-select:none
+}
+.playing .skyTable .hand button.card.ready>svg{pointer-events:none;transition:translate 90ms ease-out,scale 90ms ease-out}
+.playing .skyTable .hand button.ready.fingerDown>svg{filter:brightness(1.1)}
+.playing .skyTable:not(.showdown) .felt .deck.ready .stockPile{filter:drop-shadow(0 0 2px #fffec5) drop-shadow(0 0 5px #ffb300);transform-origin:50% 63%}
+@keyframes drawNudge{0%,46%,100%{scale:1}18%{scale:1.045}31%{scale:.995}}
+@media(prefers-reduced-motion:no-preference){
+ html:not(.still) .playing .skyTable .hand button.ready.fingerDown>svg{transition-duration:40ms;translate:0 -5%;scale:1.025}
+ html:not(.still) .playing .skyTable:not(.showdown) .felt .deck.ready:not(.sending):not(.fingerDown) .stockPile{animation:drawNudge 1.55s ease-in-out infinite}
+ html:not(.still) .playing .skyTable:not(.showdown) .felt .deck.ready.fingerDown .stockPile{scale:.945;transition:scale 50ms ease-out}
+}
+html.still .stockPile .drawPointer{animation:none}
+body.queueing.pairedScene{background:#189de3}
+body.queueing.pairedScene:before,body.queueing.pairedScene #island{display:none}
+body.queueing .waiting.islandWait{background:linear-gradient(180deg,#00376912,#03528530 60%,#002e573d)}
+body.queueing .islandWait .voyage{background:linear-gradient(163deg,#127dcbea,#105496f5 60%,#0c376bf7);border-color:#d9fbff;box-shadow:inset 0 2px 0 #ffffff40,0 6px 0 #10396a,0 14px 28px #062b5266}
+[dir=rtl] .clubHome .modes [data-go=friends] .modeScene>.picture{left:0;right:auto}
+
+/* Table communication sheets */
+#modal:has(.talkPanel){width:min(94vw,408px);max-height:94dvh;padding:0;border:0;border-radius:30px;background:none;box-shadow:0 8px 20px #00265960;overflow:auto;scrollbar-width:none}
+#modal .talkPanel{container-type:inline-size;box-sizing:border-box;padding:8px;border-radius:30px;background:linear-gradient(#00abff,#057bd8 25%,#07c4fa);box-shadow:inset 0 3px 2px #bdffff,inset 0 0 0 3px #48dfff,inset 0 -5px 4px #0073d4,inset 0 0 9px 4px #86f5ff;color:white;text-align:center}
+#modal .talkPanel button{margin:0;min-height:42px;padding:0;line-height:1.15;min-width:0;touch-action:manipulation;width:100%;display:grid;place-items:center;border:0;text-shadow:none;letter-spacing:normal}
+#modal .talkPanel button:active{transform:translateY(2px) scale(.96)}
+.talkTop{display:grid;align-items:center;grid-template-columns:14% 1fr 14%;padding:1% 2% 3%;gap:1%}
+#modal .talkTop h2{font-size:min(8.3cqw,32px);line-height:1.1;letter-spacing:-.02em;color:white;text-shadow:0 3px #001940,0 5px 5px #00194099;paint-order:stroke fill;-webkit-text-stroke:4px #002860;margin:0;overflow-wrap:anywhere}
+#modal .talkTop .talkClose{background:linear-gradient(#ff6355,#ff2118 65%,#cb0c03);box-shadow:inset 0 2px 2px #ffebd0,0 2px 0 1px #81111c,0 4px 5px #002b5f99;border-radius:50%;aspect-ratio:1;font:900 36px/1 system-ui;color:white;text-shadow:0 2px 1px #9b1014}
+#modal .talkPanel :is(.talkSwitch,.faceTile,.openFaces){background:none;box-shadow:none}
+.talkSprite{display:block;width:100%;aspect-ratio:1;background-image:url(social.webp);background-size:1100% auto;background-position:var(--sx) var(--sy);border-radius:24%;pointer-events:none}
+.talkSprite.speech{background-size:1441.38% auto;background-position:11.45% 7.4%;clip-path:polygon(5% 47%,8% 30%,17% 18%,58% 11%,79% 11%,92% 19%,97% 34%,97% 51%,90% 63%,81% 68%,41% 74%,26% 89%,22% 87%,22% 74%,12% 69%)}
+.talkSprite.grin{background-size:1592.38% auto;background-position:58.2% 7.4%;clip-path:circle(46%)}
+.talkTop .talkSwitch,.openFaces{filter:drop-shadow(0 3px 2px #002451aa)}
+.talkWell{background:linear-gradient(150deg,#06438e,#052f67);padding:3%;border-radius:22px;box-shadow:inset 0 3px 7px #00193c,0 -2px 3px #68ecff,0 1px 3px #94ecff}
+.talkWell small{font:650 12px/1.25 system-ui;color:#c9ebff}
+#tableFeed{height:clamp(138px,30dvh,255px);overflow:auto;overscroll-behavior:contain;scrollbar-width:thin;padding:0 1%}
+.talkEmpty{display:grid;align-content:center;justify-items:center;height:100%;gap:6px;color:#e1f5ff;font-size:16px}
+.talkEmpty i{width:64px;rotate:-8deg}
+.talkLine{display:flex;gap:10px;align-items:start;text-align:start;margin:12px 0}
+.talkLine.outgoing{flex-direction:row-reverse;text-align:end}
+.talkLine section{max-width:76%;overflow-wrap:anywhere;font-size:14px}
+.talkLine time{color:#b5daff;font:600 12px system-ui;margin-inline-start:5px}
+.talkLine section div{background:linear-gradient(white,#ffefd5);margin-top:5px;border-radius:15px;border-start-start-radius:4px;box-shadow:0 3px 4px #001c48aa;font:750 16px/1.32 system-ui;color:#092251;padding:8px 12px;text-align:start;text-shadow:none}
+.outgoing section div{background:linear-gradient(#e4ff93,#a3f52f);border-radius:15px;border-start-end-radius:4px}
+.talkFace{width:15%;aspect-ratio:1;border-radius:25%;border:2px solid white;background:#40bafb;display:grid;place-items:center;font-size:24px;overflow:hidden;box-shadow:0 2px 4px #002452}
+.talkFace :is(.crewFace,.picture){width:100%;height:100%;display:block}
+.talkReply{background:#093b7a;box-shadow:inset 0 2px 5px #468ddb;border-radius:18px;padding:3%;margin:5px -1% -1%}
+.talkShort,#tableForm,.talkFoot{display:flex;align-items:center;gap:7px}
+#tableForm{margin-top:9px}
+#tableForm input{flex:1;min-width:0;border-radius:17px;background:white;color:#122547;padding:0 .65em;border:none;box-shadow:inset 0 2px 4px #25549640;height:44px;font:600 16px system-ui}
+#modal #tableForm button{width:44px;flex:none}
+#modal #tableForm .plane,#modal .talkPanel .reactTabs button[aria-pressed=true]{background:linear-gradient(#ffef42,#ffae00);box-shadow:inset 0 2px 2px white,0 3px #cf6900;border-radius:14px}
+.plane svg{width:28px;filter:drop-shadow(0 2px 1px #9b3900)}
+#modal .talkPanel :is(.talkShort,.reactTabs,.talkFoot) button,#modal .talkPanel button.phrase{border-radius:18px;box-shadow:0 3px #207cbf,inset 0 2px 2px #fff;background:linear-gradient(#c6efff,#72c6ff);font-size:clamp(12px,4.1cqw,16px);color:#051d47;padding:4px;overflow-wrap:anywhere}
+#modal .talkPanel .reactTabs{margin:0 0 3%;gap:4px}
+#modal .talkPanel .emotes{grid-template-columns:repeat(12,minmax(0,1fr));gap:8px 6px;align-content:center;margin:0;min-height:0}
+#modal .talkPanel .emotes button{grid-column:span 3}
+#modal .talkPanel .emotes button.phrase{grid-column:span 6}
+#modal .talkPanel .emotes .token{background:linear-gradient(#40a9fb,#0663bb);border-radius:16px;box-shadow:inset 0 2px 2px #c5ffff,0 2px #002851;font-size:32px;aspect-ratio:1}
+#modal .talkPanel .sheet2 button{grid-column:span 4;font-size:42px}
+.talkPanel .bunny{width:86%}
+.talkFoot{margin-top:14px;justify-content:center}
+#modal .talkPanel .talkFoot button{width:48%;background:none;color:#c4ebff;box-shadow:none;text-decoration:underline}
+#modal .talkFoot small{max-width:48%}
+@media(orientation:landscape) and (max-height:540px){
+ #modal:has(.talkPanel){width:min(94vw,650px)}
+ #modal .talkTop{padding:0 1% 1%;grid-template-columns:44px 1fr 44px}
+ #modal .talkTop h2{font-size:23px}
+ #modal .talkWell{padding:1.8%}
+ #tableFeed{height:clamp(66px,calc(92dvh - 220px),220px)}
+ .talkFace{width:45px}
+ .talkReply{padding:7px}
+ #modal .talkPanel .reactionWell{display:grid;grid-template-columns:1fr 3fr;gap:8px}
+ #modal .talkPanel .reactTabs{flex-direction:column;gap:9px;margin:0}
+ #modal .talkPanel .emotes{grid-template-columns:repeat(24,minmax(0,1fr))}
+ #modal .talkPanel .emotes button.phrase{grid-column:span 8}
+ #modal .talkPanel .sheet2 button{grid-column:span 8;max-width:100px}
+ .talkFoot{grid-column:1/-1;margin-top:0}
+}
+.dropSounds{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));border:0;gap:8px;padding:10px 0;margin:12px 0;min-width:0}
+.dropSounds legend{font-weight:900;color:#ffec88}
+#modal .dropSounds button,.scrollSettings .dropSounds button{margin:0;line-height:1.15;padding:.4em;min-height:46px;font-size:14px;white-space:normal;overflow-wrap:anywhere;text-transform:none}
+#modal .dropSounds button[aria-pressed=true],.scrollSettings .dropSounds button[aria-pressed=true]{background:linear-gradient(#ffe86a,#ffac20);color:#562900;box-shadow:0 3px #ad4b00;text-shadow:none}
+.dropSounds button[aria-pressed=true]:before{content:'✓ '}
+
+
+/* Reserve the raised row for legal moves. Keep the actual tap area stable. */
+.playing .skyTable:not(.showdown) .hand:not(.twoRows) button.card.ready:not(.sending){
+ translate:0 clamp(-25px,-2.05cqh,-9px);
+ filter:drop-shadow(0 -1px 0 #fffbc1) drop-shadow(0 -2px 4px #ffe04c) drop-shadow(0 4px 2px #041f4244)
+}
+.playing .skyTable:not(.showdown) .hand.twoRows button.card.ready:not(.sending){
+ translate:0 clamp(-12px,-1.15cqh,-5px);
+ filter:drop-shadow(0 -2px 3px #fff380)
+}
+.playing .skyTable:not(.showdown) .hand:has(.ready) button.card:not(.ready){filter:brightness(.83) saturate(.82) drop-shadow(0 2px 2px #0d203466)}
+.playing .skyTable:not(.showdown) .hand button.card.fingerDown{z-index:30}
+@media(prefers-reduced-motion:no-preference){
+ html:not(.still) .playing .skyTable:not(.showdown) .hand button.card.ready.fingerDown>svg{
+ transition-duration:90ms;transition-timing-function:cubic-bezier(.05,.78,.26,1);translate:0 -18%;scale:1.025
+ }
+ html:not(.still) .playing .skyTable:not(.showdown) .hand button.card.ready.sending{
+ z-index:31;transition:translate .14s cubic-bezier(.12,.72,.35,1);translate:var(--send-x,0px) var(--send-y,-5cqh)
+ }
+}
+#modal .talkPanel :is(.talkSwitch,.faceTile,.openFaces){display:block;aspect-ratio:1}
+#modal .talkPanel .emotes button.faceTile{min-height:0}
+#modal .talkPanel .faceTile i{box-shadow:0 3px 4px #00163782}
+#modal .talkPanel .talkClose{min-height:0}
+#modal .talkPanel input,#modal .talkPanel input::placeholder{text-transform:none;letter-spacing:normal;text-align:start}
+#modal .talkPanel .emotes .token{justify-self:center}
+#modal .talkPanel .sheet1 button:nth-child(n+10){font-size:clamp(22px,8cqw,32px)}
+#modal .talkPanel .sheet1 button:nth-child(n+10){grid-column:span 3}
+#modal .talkPanel .sheet1 button:nth-child(9){grid-column:span 3}
+.scrollSettings .dropSounds button{background:#2364a4;box-shadow:inset 0 2px #77c0ff,0 3px #10386a;border-radius:12px}
+@media(orientation:landscape) and (max-height:540px){
+ #modal .talkPanel .sheet1 button.token{grid-column:span 3}
+ #modal .talkPanel .sheet2 button.token{grid-column:span 8}
+}
+@media(max-height:650px) and (orientation:portrait){
+ #modal .talkPanel .emotes button.phrase{min-height:38px}
+ #modal .talkPanel .emotes{gap:6px}
+}
+.botPrint{display:inline-block;width:100%;height:100%;aspect-ratio:1;border-radius:22%;background:url(bots.webp) 0 0/400% 400% no-repeat}
+.playing .skyTable:not(.showdown) .players .avatar.skyBot:has(.botPrint){background:none;border:2px solid white;border-radius:24%;box-shadow:0 2px 4px #03283f90}
+.skyTable .avatar .botPrint{position:absolute;inset:0;border-radius:inherit}
+.standing .botPrint,.talkFace .botPrint{display:block;min-width:30px;min-height:30px}
+.playing .skyTable:not(.showdown) .felt button.deck:enabled{pointer-events:auto;touch-action:manipulation}
+.catchHit{position:fixed;aspect-ratio:1;pointer-events:none;z-index:66;display:grid;place-items:center}
+.catchHit svg{position:absolute;width:100%;filter:drop-shadow(0 4px 2px #80280058);transform-origin:80% 82%}
+.catchHit b{z-index:2;color:#ffef51;font:1000 36px/1 system-ui;paint-order:stroke fill;-webkit-text-stroke:6px #ad2306;text-shadow:0 4px #5d1a11;transform:rotate(-12deg) translateY(45%)}
+.playing .skyTable :is(.turnChoice,.catchMiss){display:flex;align-items:center;justify-content:center;gap:5px;position:absolute;z-index:18;top:56%;left:50%;translate:-50% -50%;width:max-content;max-width:94%;pointer-events:auto}
+.playing .skyTable :is(button.turnChoice,.catchMiss,.turnChoice button){font-size:clamp(13px,3.4cqw,18px);border:2px solid #fff4a6;background:linear-gradient(#fff560,#ffac11);color:#542407;box-shadow:0 3px #ad4b00,0 5px 10px #11395450;border-radius:14px;min-height:42px;padding:6px 12px;margin:0;white-space:nowrap;text-shadow:none;width:auto}
+.playing .skyTable .turnChoice button{color:white;background:linear-gradient(#3183c3,#064375);border-color:#adfaff;box-shadow:0 3px #05245f}
+.playing .skyTable .catchMiss{top:89%;left:54%;font-size:14px}
+.playing .skyTable .chooseFirst{padding:6px;background:#0e3969ee;border-radius:15px;font-size:13px}
+@media(orientation:landscape){
+ .playing .skyTable .turnChoice{top:14%;left:76%;max-width:37%;flex-wrap:wrap}
+ .playing .skyTable .turnChoice button{font-size:14px;padding-inline:7px}
+ .playing .skyTable .catchMiss{top:67%;left:87%}
+ .playing .skyTable .chooseFirst b{display:none}
+}
+
+/* Whole-hand effects use the clear space between the north hand and pile. */
+.exchangeNote{pointer-events:none;position:fixed;top:32%;left:50%;translate:-50% -50%;z-index:42;display:grid;text-align:center;gap:2px;max-width:88vw;width:max-content;padding:7px 18px 9px;border-radius:20px;border:2px solid #ffe477;background:linear-gradient(#1559a2,#092857);color:white;box-shadow:0 4px #0619378c,0 6px 15px #06193750;font-size:clamp(14px,3.6vmin,21px);line-height:1.15}
+.exchangeNote b{color:#ffea75;font-size:1.22em;text-shadow:0 2px #08203e}
+.playing .skyTable .exchangeCount{position:absolute;right:-5px;bottom:21%;display:grid;place-items:center;background:#ffe06b;color:#202649;border:2px solid white;box-shadow:0 2px 4px #13275166;border-radius:50%;min-width:1.65em;height:1.65em;font-size:clamp(15px,4vmin,22px);z-index:32;text-shadow:none}
+.mixPacket{position:fixed;pointer-events:none;z-index:33;transform:translate(-50%,-50%);filter:drop-shadow(0 2px 2px #01253966)}
+.mixPacket svg{width:100%;display:block}
+.board.exchanging :is(.skyCall,.catchMiss,.turnChoice){visibility:hidden}
+.board.exchanging :is(.hand,.deck,.hand button){pointer-events:none!important}
+@media(orientation:landscape){.exchangeNote{top:32%;font-size:clamp(12px,3vmin,19px);padding:4px 16px}}
+.talkLine .chatArt{display:block;width:60px;margin-inline:auto}
+.talkLine .chatArt .bunny{width:100%}
+.talkLine section div:has(.chatArt){background:none;box-shadow:none;padding:0}
+.bubble b{display:block;font-size:14px;margin-bottom:3px;text-align:center}
+.bubble.artBubble .talkSprite{width:clamp(54px,16vmin,86px);margin:auto}
+.bubble.artBubble{padding:4px;border-radius:20px}
+
+/* The effect plane sits behind the preview card. Pieces share one sprite atlas. */
+.sceneFX{isolation:isolate;overflow:visible;line-height:1}
+.sceneFX>span{display:block;position:absolute;translate:-50% -50%;pointer-events:none}
+.sceneFX .fxPiece{aspect-ratio:1}
+.sceneFX .fxArt{background:url(effects.webp) no-repeat;background-size:400% 400%}
+.sceneFX .fxMark{rotate:-11deg;filter:drop-shadow(0 2cqw 1cqw #45122388)}
+.sceneFX .fxMark svg{display:block;width:100%;height:auto}
+.sceneFX .fxDust{background:#fff9be;clip-path:polygon(50% 0,62% 36%,100% 50%,62% 63%,50% 100%,38% 63%,0 50%,38% 36%)}
+.sceneFX .fxFoil{aspect-ratio:.58;border-radius:18%;rotate:30deg}
+.sceneFX .fxGem{aspect-ratio:1;border-radius:50%;background:radial-gradient(ellipse at 35% 8%,#ffffff9c,transparent 44%),var(--chosen);display:grid;place-items:center;border:2cqw solid #fff;color:white;font:900 17cqw/1 system-ui;box-shadow:0 2cqw 4cqw #06224b88,inset 0 -3cqw 3cqw #00123140}
+.sceneFX .fxWin{color:#fff08e;font-size:18cqw;font-weight:1000;letter-spacing:-.04em;text-shadow:0 2cqw #802b10,0 3cqw 3cqw #170639;text-align:center;rotate:-7deg}
+#demoStage .sceneFX,.miniFX .sceneFX{z-index:1;top:50%;filter:drop-shadow(0 3px 2px #031b4b55)}
+#demoStage .samplePlay,.miniFX>svg{position:relative;z-index:2;pointer-events:none}
+#demoStage .samplePlay{width:26%}
+#demoStage:before{content:'';position:absolute;inset:0;background:radial-gradient(ellipse,#17569845,#002659ad);z-index:0}
+.miniFX{isolation:isolate}
+.items2 .miniFX:before{content:'';position:absolute;inset:-5% -35%;background:radial-gradient(ellipse,#4eacdb66,transparent 68%);pointer-events:none}
+@media (orientation:portrait) and (min-height:690px){
+ .appearance .itemGrid.items2 button{aspect-ratio:1.13}
+ .appearance .items2 .miniFX{width:63%}
+ .appearance .items2 button>b{font-size:clamp(13px,3.5vw,17px)}
+}
+
+.drawBadge{position:fixed;z-index:47;translate:-50% -50%;pointer-events:none;color:#fff8ce;font-size:clamp(25px,6.5vmin,46px);font-weight:1000;paint-order:stroke fill;-webkit-text-stroke:.15em #182143;text-shadow:0 .12em #152147,0 .19em var(--accent)}
+/* Purchase receipt shown after a completed Pi payment. */
+#modal .receipt{display:grid;justify-items:center;gap:.35em;text-align:center;min-width:min(80vw,22em)}
+.receiptTick{display:grid;place-items:center;width:2.2em;height:2.2em;border-radius:50%;background:linear-gradient(#a4e367,#52b55a);color:#fff;font-size:1.3em;box-shadow:0 3px #238455}
+.receiptHead{display:flex;align-items:center;gap:.7em;width:100%;text-align:left}
+.receiptHead>div{flex:1}
+.receipt h2{margin:0;font-size:1.25em}.receipt h3{margin:0;opacity:.85;font-size:.95em}
+.receipt .packArt{height:2.6em}
+.receiptRow{display:flex;justify-content:space-between;align-items:center;gap:1em;width:100%;padding:.3em 0;border-bottom:1px solid #ffffff22;font-size:.85em}
+.receiptRow b{white-space:nowrap}
+.receiptRow span{opacity:.8;text-align:left}.receiptRow b{text-align:right}
+.receiptRow .picture{width:1.4em;filter:none}
+.receipt .copyTx{font-size:.8em;padding:.2em .7em;margin-left:.3em}
+.receiptFine{font-size:.68em;opacity:.75;margin:.3em 0}
+.receipt .primary{width:100%}
+@media(orientation:landscape) and (max-height:560px){#modal .receipt{gap:.15em}.receiptRow{padding:.18em 0;font-size:.78em}.receiptFine{margin:.15em 0}}
+/* Stickers not yet unlocked, in the match reaction panel. */
+.lockedTile{position:relative;opacity:.45}
+.lockedTile::after{content:'🔒';position:absolute;right:.1em;bottom:.05em;font-size:.7em}
+.receipt .copyTx{display:inline-block;width:auto}
+/* Price tag sits in the tile's top corner so it never covers the item name. */
+.appearance .costLabel{bottom:auto;top:4px;left:4px;right:auto;z-index:2;background:#16204ee8;border:1px solid #ffdc7e66;border-radius:8px;padding:1px 6px;font-size:11px;line-height:1.4;white-space:nowrap}
+.appearance .costLabel{display:flex;align-items:center;gap:2px}
+.appearance .costLabel .picture{width:15px;filter:none;position:static}
+
+/* Round entry and prize */
+.holdRow,.potWallet{display:flex;align-items:center;justify-content:center;gap:12px}
+.holdRow{text-align:start;color:#ffedaa}
+.potWallet{position:fixed;z-index:90;top:max(10px,env(safe-area-inset-top));left:max(10px,env(safe-area-inset-left));background:#102749ef;border:2px solid #78bdec;border-radius:24px;padding:5px 12px 5px 6px;font:800 17px/1.2 system-ui;color:#ffeb99;gap:6px;pointer-events:none}
+.potWallet .picture,.vaultFlight .picture{width:27px}
+.coinSafe{display:grid;place-items:center;position:relative;width:clamp(48px,9dvh,76px);aspect-ratio:1;perspective:230px;border:4px solid #457da4;border-radius:19%;background:radial-gradient(#fff7a5,#ffad20 40%,#623411 70%);box-shadow:0 4px #122f54,0 7px 10px #061d4455}
+.coinSafe i{position:absolute;inset:0;background:linear-gradient(140deg,#69cef9,#184586);border:2px solid #bcecff;border-radius:14%;transform-origin:left;display:grid;place-items:center}
+.coinSafe i:before{content:'';width:60%;aspect-ratio:1;border-radius:50%;background:radial-gradient(#ffd260 19%,#985929 21% 29%,transparent 31%),repeating-conic-gradient(#ffe788 0deg 24deg,#b07327 25deg 60deg);border:3px solid #ffcb57;box-shadow:0 3px #66371b}
+.vaultFlight,.potReveal{position:fixed;inset:0;pointer-events:none;z-index:150}
+.vaultFlight{right:auto;bottom:auto;z-index:151}
+.potReveal .coinSafe{position:absolute;left:50%;top:43%;transform:translate(-50%,-50%)}
+.potReveal .potWallet{left:50%;transform:translateX(-50%)}
+@media (orientation:portrait){
+ .potReveal .coinSafe{left:17%;top:74%;width:min(12vw,7dvh)}
 }

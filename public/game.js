@@ -73,7 +73,7 @@ function move(g,i,index,called=false){
  let advance=1
  const seat=steps=>(i+steps*g.dir+n*2)%n
  if(index===-1){
- if(p.hand.some(y=>valid(g,y)))return false
+ // Drawing is always allowed, even with a playable card (official rule).
  g.beforeDraw?.(p.hand,g.pile.at(-1));const got=draw(g,p)
  g.msg=p.name+(got?' drew one':' passed')
  g.stalls=got?0:g.stalls+1
@@ -184,7 +184,9 @@ function islandMove(g,i,index,color,target,called=false){
  const seat=k=>(i+g.dir*(k%n)+n)%n
  let advance=1
  if(index===-1){
-  if(g.standard?g.drawn!=null:p.hand.some(y=>valid(g,y)))return false
+  // Drawing is always allowed, even with a playable card (official rule). Classic rules
+  // only refuse a second draw while the drawn card is waiting to be played or passed.
+  if(g.standard&&g.drawn!=null)return false
   const drawn=draw(g,p)
   if(g.standard&&drawn&&valid(g,p.hand.at(-1))){g.drawn=p.hand.at(-1).k;advance=0}
   g.msg=p.name+(drawn?' drew one':' passed')
