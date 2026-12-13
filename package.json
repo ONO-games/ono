@@ -1,0 +1,21 @@
+{
+  "name": "ono-table",
+  "version": "5.0.0",
+  "private": true,
+  "scripts": {
+    "start": "node server.js",
+    "test": "node test.js && node test-island.js && node test-calls.js",
+    "assets": "node assets.cjs && node build.js",
+    "images": "node src/webp.cjs && node build.js"
+  },
+  "engines": {
+    "node": ">=22"
+  },
+  "devDependencies": {
+    "@noble/curves": "2.0.1",
+    "@noble/hashes": "2.0.1",
+    "three": "0.180.0",
+    "esbuild": "0.28.2",
+    "sharp": "0.35.6"
+  }
+}
