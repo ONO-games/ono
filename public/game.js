@@ -3,7 +3,7 @@ const colors=['Red','Blue','Green','Yellow'],ranks=['1','2','3','4','5','6','7',
 function shuffle(a,random){for(let i=a.length-1;i;i--){let j=random(i+1);[a[i],a[j]]=[a[j],a[i]]}return a}
 const variants=['classic','wild','mercy','duel','draft','contest']
 function config(o={}){
- return {variant:variants.includes(o.variant)?o.variant:'classic',team:o.team===true,...(o.manual===true?{manual:true}:{})}
+ return {variant:variants.includes(o.variant)?o.variant:'classic',team:o.team===true,...(o.manual===true?{manual:true}:{}),...([4,8,20,40].includes(o.stake)||o.variant==="wild"&&o.stake===2?{stake:o.stake}:{})}
 }
 function deal(players,random=n=>Math.floor(Math.random()*n),legacy=false,options={}){
  const {variant,team}=config(options)
@@ -19,6 +19,7 @@ function valid(g,x){
  if(g.standard&&(g.opening||g.challenge||g.drawn!=null&&g.drawn!==x?.k))return false
  if(g.island&&x?.c===4)return x.r!=='+4'||!(g.hand||g.players[g.turn].hand).some(y=>y.c===g.color)
  return x&&(g.variant==='wild'&&x.r==='8'||g.color===x.c||x.r===g.pile.at(-1).r)}
+const canDraw=g=>g.deck.length>0||g.pile.length>1
 function draw(g,p){
  if(!g.deck.length&&g.pile.length>1){let t=g.pile.pop();g.deck=shuffle(g.pile,g.random).map(x=>({c:x.c,r:x.r,k:g.serial++}));g.pile=[t];g.recycled?.(g.deck)}
  if(!g.deck.length)return false
@@ -29,7 +30,8 @@ function draw(g,p){
 function callAction(g,i,index){
  if(!g.manual||g.winner!==null||g.pending==null||!Number.isInteger(i)||!g.players[i])return false
  const who=g.pending,player=g.players[who]
- if(player.hand.length!==1||!(index===-2&&i===who||index===-3&&i!==who))return false
+ // Teammates (same seat parity) cannot catch each other.
+ if(player.hand.length!==1||!(index===-2&&i===who||index===-3&&i!==who&&!(g.team&&i%2===who%2)))return false
  if(index===-3){
   const count=Number(draw(g,player))+Number(draw(g,player))
   g.msg=player.name+' missed ONO · +'+count
@@ -46,7 +48,7 @@ function finishMove(g,i,index,x,color,target,called){
  return true
 }
 function botCatcher(g){
- return g.pending==null?-1:g.players.findIndex((p,i)=>p.bot&&i!==g.pending)
+ return g.pending==null?-1:g.players.findIndex((p,i)=>p.bot&&i!==g.pending&&!(g.team&&i%2===g.pending%2))
 }
 const names=['Bodhi','Anika','Roux','Indie','Ren','Maia','Bao','Dev','Rafi','Kiki','Otto','Mila','Tao','Noor','Mochi','Pearl',
  'Sunny','Riya','Rusty','Juno','Hiro','Faye','Boba','Ravi','Kofi','Yumi','Finn','Cleo','Ken','Amal','Snow','Iris',
@@ -73,7 +75,9 @@ function move(g,i,index,called=false){
  let advance=1
  const seat=steps=>(i+steps*g.dir+n*2)%n
  if(index===-1){
- // Drawing is always allowed, even with a playable card (official rule).
+ // Drawing is always allowed, even with a playable card (official rule), except when
+ // nothing is left to draw: passing then would let a player force a stalemate.
+ if(!canDraw(g)&&p.hand.some(y=>valid(g,y)))return false
  g.beforeDraw?.(p.hand,g.pile.at(-1));const got=draw(g,p)
  g.msg=p.name+(got?' drew one':' passed')
  g.stalls=got?0:g.stalls+1
@@ -107,7 +111,7 @@ function auto(g,called=true){
  const card=h.filter(x=>valid(g,x)).sort((a,b)=>score(b)-score(a))[0]
  return move(g,g.turn,h.indexOf(card),called)
 }
-function view(g,i){return {...(g.standard?{standard:true,opening:g.opening,drawn:g.drawn,challenge:g.challenge?.actor==null?null:{actor:g.challenge.actor},dealer:g.dealer}:{}),...(g.manual?{manual:true,pending:g.pending}:{}),...(g.island?{island:true,custom:g.custom}:{}),variant:g.variant,team:g.team,me:i,dir:g.dir,players:g.players.map(p=>({name:p.name,count:p.hand.length,bot:p.bot})),hand:g.players[i].hand,pile:g.pile.slice(-3),color:g.color,turn:g.turn,msg:g.msg,winner:g.winner,seq:g.seq}}
+function view(g,i){return {...(g.standard?{standard:true,opening:g.opening,drawn:g.drawn,challenge:g.challenge?.actor==null?null:{actor:g.challenge.actor},dealer:g.dealer}:{}),...(g.manual?{manual:true,pending:g.pending}:{}),...(g.island?{island:true,custom:g.custom}:{}),variant:g.variant,team:g.team,canDraw:canDraw(g),me:i,dir:g.dir,players:g.players.map(p=>({name:p.name,count:p.hand.length,bot:p.bot})),hand:g.players[i].hand,pile:g.pile.slice(-3),color:g.color,turn:g.turn,msg:g.msg,winner:g.winner,seq:g.seq}}
 // Local island rules. Network rounds keep their original deck and protocol.
 // Extra decisions in a Classic game against bots. All are recorded as moves.
 function startClassic(g,cards){
@@ -186,7 +190,7 @@ function islandMove(g,i,index,color,target,called=false){
  if(index===-1){
   // Drawing is always allowed, even with a playable card (official rule). Classic rules
   // only refuse a second draw while the drawn card is waiting to be played or passed.
-  if(g.standard&&g.drawn!=null)return false
+  if(g.standard&&g.drawn!=null||!canDraw(g)&&p.hand.some(y=>valid(g,y)))return false
   const drawn=draw(g,p)
   if(g.standard&&drawn&&valid(g,p.hand.at(-1))){g.drawn=p.hand.at(-1).k;advance=0}
   g.msg=p.name+(drawn?' drew one':' passed')

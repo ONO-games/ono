@@ -208,8 +208,8 @@ function pauseWatch(button){
  watchPaused=!watchPaused;button.textContent=watchPaused?'Resume':'Pause'
 }
 function rematchOnline(){
- const o={team:view.team,variant:view.variant}
- home();Lobby.begin(o);connect('create')
+ const o={team:view.team,variant:view.variant,stake:Lobby.extra().stake}
+ home();Lobby.begin(o);connect(o.stake?'quick':'create')
 }
 function scorePoster(){
  const c=document.createElement('canvas');c.width=1080;c.height=1080
@@ -288,7 +288,7 @@ function botSeats(total,watch){
  return watch?bots:[{name:'You',bot:false},...bots]
 }
 const faceName=x=>x.c===4?wildTitles[x.r]:Game.colors[x.c]+' '+(x.r==='+2'?'Draw Two':x.r)
-function rules(){info('How to play',`${view?Lobby.rule(view):''}<p>Empty your hand first. Match the top card by color, number or icon. Tap a raised card to play it. </p><p>${view?.standard?'You may draw one instead of playing. If it matches, play only that card or pass.':'You may draw one instead of playing, even if a card matches. Drawing ends your turn.'}</p><p>With two cards, tap Call ONO before playing down to one. Missed it? Call before someone catches you. A catch adds two cards. The next play or draw closes the window.</p>${(view?.standard?['Skip','Reverse','+2','Wild','+4']:!view||view.island?['Skip','Reverse','+2','Wild','+4','Swap','Shuffle','Custom']:['Skip','Reverse','+2']).map((r,i)=>`<div class="rule"><div class="card">${art([0,2,1][i]??4,r)}</div><p><b>${r==='+2'?'Draw Two':r}</b><br>${(view?.island||!view||view?.variant==='mercy')&&r==='+2'?'Draw two and miss a turn.':actions[r]}</p></div>`).join('')}<p>${!view?'Classic with island bots uses 108 cards. Practice uses 113. Online and proof tables use 88. ':''}${!view||view.standard?'In Classic with bots, challenge a Wild +4 if you think the player had the active color. If correct, they draw four and you play. Otherwise draw six and miss your turn. Numbers score face value, actions 20 and wilds 50. Play again to continue to 500. ':''}${!view||!view.island?'Online turns last 25 seconds, then the game moves for you.':''}</p><label class="volume">Effects volume <input aria-label="Effects volume" type="range" min="0" max="100" value="${AudioFX.enabled?Math.round(AudioFX.volume*100):0}" oninput="AudioFX.set(this.value>0,this.value/100);soundUI()" onchange="AudioFX.cue('turn')"></label>`)}
+function rules(){info('How to play',`${view?Lobby.rule(view):''}<p>Empty your hand first. Match the top card by color, number or icon. Tap a raised card to play it. </p><p>${view?.standard?'You may draw one instead of playing. If it matches, play only that card or pass.':'You may draw one instead of playing, even if a card matches. Drawing ends your turn. When no cards are left to draw, you must play a match.'}</p><p>With two cards, tap Call ONO before playing down to one. Missed it? Call before someone catches you. A catch adds two cards. The next play or draw closes the window. Teammates cannot catch each other.</p>${(view?.standard?['Skip','Reverse','+2','Wild','+4']:!view||view.island?['Skip','Reverse','+2','Wild','+4','Swap','Shuffle','Custom']:['Skip','Reverse','+2']).map((r,i)=>`<div class="rule"><div class="card">${art([0,2,1][i]??4,r)}</div><p><b>${r==='+2'?'Draw Two':r}</b><br>${(view?.island||!view||view?.variant==='mercy')&&r==='+2'?'Draw two and miss a turn.':actions[r]}</p></div>`).join('')}<p>${!view?'Classic with island bots uses 108 cards. Practice uses 113. Online and proof tables use 88. ':''}${!view||view.standard?'In Classic with bots, challenge a Wild +4 if you think the player had the active color. If correct, they draw four and you play. Otherwise draw six and miss your turn. Numbers score face value, actions 20 and wilds 50. Play again to continue to 500. ':''}${!view||!view.island&&!local?'Online turns last 25 seconds, then the game moves for you.':''}</p><label class="volume">Effects volume <input aria-label="Effects volume" type="range" min="0" max="100" value="${AudioFX.enabled?Math.round(AudioFX.volume*100):0}" oninput="AudioFX.set(this.value>0,this.value/100);soundUI()" onchange="AudioFX.cue('turn')"></label>`)}
 function soundUI(){const sound=AudioFX.enabled;$('sound').innerHTML=icon(sound?'sound':'mute');$('sound').setAttribute('aria-pressed',sound)}
 function setup(){
  document.querySelector('.tools').insertAdjacentHTML('afterbegin','<button class="reactKey" aria-label="Table reactions" onclick="reactions()">☺</button>')
@@ -353,6 +353,7 @@ function practice(opts={},seed=null){
 function refresh(){
  clearTimeout(timer);clearTimeout(catchTimer)
  render(Game.view(local,0),local.record)
+ if(!local)return
  checkpoint()
  if(Game.botCatcher(local)>=0)catchTimer=setTimeout(localCatch,1550+Motion.exchangeDelay())
  if(local.winner===null&&(local.turn!==0||Lobby.extra().watch)&&!statusCheck.failed){
@@ -366,8 +367,8 @@ function refresh(){
  }
 }
 function fair(){
- if(view.island)return info('Island round',`<p>${statusCheck.checked?'Replay consistent':'Moves checked so far'} · ${statusCheck.plays} plays and ${statusCheck.draws} voluntary draws.</p><p>✓ Deck order · ✓ Legal moves · ✓ Draw eligibility · ✓ Color choices. This device replays the seeded deck and color choices. No zero-knowledge proofs are used for this expanded deck. Choose Proof practice in the card guide for the original proof rules.</p><code>${statusCheck.root}</code><button class="secondary" onclick="copyPin(this)">Copy fingerprint</button>${finished?'<button onclick="replayRound()">Watch replay</button><button class="secondary" onclick="inspectRound()">Save record with all hands</button>':''}`)
- info('Round checks',`<p><b>${statusCheck.failed?'Check failed':statusCheck.checked?'Replay checked':'Round in progress'}</b></p><p>${statusCheck.plays} played cards checked against hidden commitments using Schnorr proofs. ${statusCheck.draws} draws checked with proofs that no held card matched. The extra cards from Draw Two are automatic.</p><p>${statusCheck.checked?'The revealed seed reproduced the deck, draws, turns and result.':'At the end, this browser will use the revealed seed to replay every move.'}</p><p>${local?'Practice runs locally.':'The server sees hands. A server commitment and player random inputs determine the deck.'} This is an off-chain check. It cannot rule out collusion, selective restarts or dishonest timing. Finished records expose all hands.</p><small>Round fingerprint</small><code>${statusCheck.root||'Unavailable'}</code><button class="secondary" onclick="copyPin(this)">Copy fingerprint</button>${finished?'<button onclick="replayRound()">Watch replay</button><button class="secondary" onclick="inspectRound()">Save record with all hands</button>':''}`)
+ if(view.island)return info('Island round',`<p>${statusCheck.checked?'Replay consistent':'Moves checked so far'} · ${statusCheck.plays} plays and ${statusCheck.draws} voluntary draws.</p><p>✓ Deck order · ✓ Legal moves · ✓ Color choices. This device replays the seeded deck and color choices. No zero-knowledge proofs are used for this expanded deck. Choose Proof practice in the card guide for the original proof rules.</p><code>${statusCheck.root}</code><button class="secondary" onclick="copyPin(this)">Copy fingerprint</button>${finished?'<button onclick="replayRound()">Watch replay</button><button class="secondary" onclick="inspectRound()">Save record with all hands</button>':''}`)
+ info('Round checks',`<p><b>${statusCheck.failed?'Check failed':statusCheck.checked?'Replay checked':'Round in progress'}</b></p><p>${statusCheck.plays} played cards checked against hidden commitments using Schnorr proofs. ${statusCheck.draws} draws recorded. Drawing is always allowed, so draws need no proof. The extra cards from Draw Two are automatic.</p><p>${statusCheck.checked?'The revealed seed reproduced the deck, draws, turns and result.':'At the end, this browser will use the revealed seed to replay every move.'}</p><p>${local?'Practice runs locally.':'The server sees hands. A server commitment and player random inputs determine the deck.'} This is an off-chain check. It cannot rule out collusion, selective restarts or dishonest timing. Finished records expose all hands.</p><small>Round fingerprint</small><code>${statusCheck.root||'Unavailable'}</code><button class="secondary" onclick="copyPin(this)">Copy fingerprint</button>${finished?'<button onclick="replayRound()">Watch replay</button><button class="secondary" onclick="inspectRound()">Save record with all hands</button>':''}`)
 }
 async function copyPin(btn){
  try{await navigator.clipboard.writeText(statusCheck.root);btn.textContent='Copied'}
@@ -406,6 +407,7 @@ function revealRound(){
  fit()
  board.insertAdjacentHTML('beforeend','<div class="revealTitle"><b>Final hands</b><small>Points left in each hand</small><button class="primary" onclick="results()">View results ›</button><button class="plain" onclick="reviewHands(view.me)">Inspect cards</button></div>')
  clearTimeout(revealTimer)
+ Lobby.showPot(board,view)
  revealTimer=setTimeout(()=>{if(finished&&board.isConnected&&!modal.open)results()},4400)
 }
 function results(){
@@ -415,7 +417,7 @@ function results(){
  const winners=g.winner<0?[]:g.players.map((p,i)=>({p,i})).filter(({i})=>i===g.winner||g.team&&i%2===g.winner%2)
  const headline=g.winner===-1?'Stalemate':watch?winners.map(({p})=>esc(p.name)).join(' & ')+' won!':g.team?(won?'Your team won!':'Opponents won!'):won?'You won!':esc(g.players[g.winner].name)+' won!'
  const ordered=g.players.map((p,i)=>({...p,i})).sort((a,b)=>a.count-b.count)
- pop(`<div class="roundSheet"><div class="roundBadge">${watch?'<span class="flagMark">🏁</span>':won?Lobby.portrait():'<span class="flagMark">🏆</span>'}<strong>${headline}</strong></div><div class="scoreRows"><h2>Round results</h2>${ordered.map(p=>'<div class="standing '+(p.i===g.me&&!watch?'self':'')+'"><span>'+(winners.some(w=>w.i===p.i)?'🏆':p.i===g.me&&!watch?Lobby.portrait():seatFace(p.i))+'</span><b>'+(p.i===g.me&&!watch?'You':esc(p.name))+'</b><small>'+p.count+' left</small></div>').join('')}</div></div>${roundPoints(g)}${Lobby.report()}<p class="report">✓ Replay checked · ${g.seq} moves · ${statusCheck.plays} plays</p><button class="primary" onclick="${local?'Lobby.again()':'rematchOnline()'}">${local?Lobby.nextLabel():'Play again'}</button>${watch?'':'<button onclick="scorePoster()">Result card</button>'}<button class="secondary" onclick="home()">Lobby</button>`)
+ pop(`<div class="roundSheet"><div class="roundBadge">${watch?'<span class="flagMark">🏁</span>':won?Lobby.portrait():'<span class="flagMark">🏆</span>'}<strong>${headline}</strong></div><div class="scoreRows"><h2>Round results</h2>${ordered.map(p=>'<div class="standing '+(p.i===g.me&&!watch?'self':'')+'"><span>'+(winners.some(w=>w.i===p.i)?'🏆':p.i===g.me&&!watch?Lobby.portrait():seatFace(p.i))+'</span><b>'+(p.i===g.me&&!watch?'You':esc(p.name))+'</b><small>'+p.count+' left</small></div>').join('')}</div></div>${roundPoints(g)}${Lobby.report()}<p class="report">✓ Replay checked · ${g.seq} moves · ${statusCheck.plays} plays</p><button class="primary" onclick="${local?'Lobby.again()':'rematchOnline()'}">${local||Lobby.extra().stake?Lobby.nextLabel():'Play again'}</button>${watch?'':'<button onclick="scorePoster()">Result card</button>'}<button class="secondary" onclick="home()">Lobby</button>`)
 }
 // Portrait table artwork and controls. All actions still use the active table.
 function skyTools(watch,canCall){
@@ -531,7 +533,7 @@ function tableAction(index,color){
 }
 function decisions(g,mine,watch){
  if(watch||g.winner!==null)return ''
- let html=g.pending!=null&&g.pending!==g.me?`<button class="catchMiss" onclick="tableAction(-3)" aria-label="Catch missed ONO">🔨 <span>Catch</span> ${esc(g.players[g.pending].name)}</button>`:''
+ let html=g.pending!=null&&g.pending!==g.me&&!(g.team&&g.pending%2===g.me%2)?`<button class="catchMiss" onclick="tableAction(-3)" aria-label="Catch missed ONO">🔨 <span>Catch</span> ${esc(g.players[g.pending].name)}</button>`:''
  if(!mine||!g.standard)return html
  if(g.drawn!=null)html+='<button class="turnChoice" onclick="tableAction(-4)">Pass</button>'
  if(g.challenge)html+='<div class="turnChoice"><button onclick="tableAction(-5)">Take +4</button><button onclick="tableAction(-6)">Challenge</button></div>'
@@ -669,8 +671,9 @@ function standingCard(side,m,n){
 
 function render(g,a){
  const watch=!!Lobby.extra().watch,mine=!watch&&g.turn===g.me,can=g.hand.some(x=>Game.valid(g,x)),top=g.pile.at(-1),ended=g.winner!==null
- record=a;statusCheck=(a.rules===5||local&&a.rules===6)&&a.id===(local?'practice':room)?audit.inspect(g,a):{failed:true}
+ record=a;statusCheck=(a.rules===5||a.rules===7||local&&a.rules===6)&&a.id===(local?'practice':room)?audit.inspect(g,a):{failed:true}
  if(statusCheck.failed){clearTimeout(timer);pop('<h2>Round check failed</h2><p>The game record could not be verified. Play has stopped on this device.</p><button class="primary" onclick="home()">Leave table</button>',true);return}
+ if(!previous&&!Lobby.charge(statusCheck.root,a.options)){home();note("Not enough coins to enter");return}
  const coords=Motion.capture()
  if(!local&&g.me===g.turn&&previous?.turn!==g.me&&modal.open&&!ended)note('Your turn')
  if(!local&&g.me===g.turn&&previous?.turn!==g.me&&Lobby.isOpt(3))navigator.vibrate?.(45)
@@ -685,7 +688,7 @@ function render(g,a){
  const fan=Array.from({length:n},(_,m)=>standingCard(side[j],m,n)).join('')
  return `<div data-seat="${i}" class="seat ${side[j]} ${i===g.turn&&!ended?'active':''}"><div class="person" aria-label="${name(i)}, ${p.count} cards"><div class="avatar a${i}${p.bot?' skyBot':''}">${seatFace(i)}<small>${p.count}</small>${side[j]==='north'||ended?'':'<i class="statusDot" aria-hidden="true"></i>'}</div><strong>${name(i)}</strong>${g.team?'<em>'+(i%2===g.me%2?'PARTNER':'RIVAL')+(p.bot?' · BOT':'')+'</em>':p.bot?'<em>BOT</em>':''}</div><div class="backs" aria-hidden="true"><div class="rack">${fan}</div></div>${p.count===1&&g.pending!==i?'<b class="ono">ONO!</b>':''}</div>`
  }).join('')
- const drawAllowed=mine&&!ended&&!g.challenge&&!g.opening&&g.drawn==null
+ const drawAllowed=mine&&!ended&&!g.challenge&&!g.opening&&g.drawn==null&&(g.canDraw!==false||!can)
  const mustDraw=drawAllowed&&!can
  const label=ended?'Round complete':mine?can?'Your turn':'Draw one':name(g.turn)+"’s turn"
  const turnFace=ended?'':mine?Lobby.portrait():seatFace(g.turn)
@@ -852,7 +855,7 @@ function releaseCards(){document.querySelectorAll('.sending').forEach(el=>el.cla
 function play(i,color,target){
  if(Motion.exchanging())return
  if(Lobby.extra().watch||busy||!view||view.me!==view.turn||finished||statusCheck.failed)return
- if(i===-1?(view.standard&&(view.drawn!=null||view.challenge||view.opening)):!Game.valid(view,view.hand[i])&&!(view.standard&&view.hand[i]?.r==='+4'))return
+ if(i===-1?(view.standard&&(view.drawn!=null||view.challenge||view.opening)||view.canDraw===false&&view.hand.some(x=>Game.valid(view,x))):!Game.valid(view,view.hand[i])&&!(view.standard&&view.hand[i]?.r==='+4'))return
  // A committed move supersedes the previous visual transition. The renderer
  // captures the current positions and Motion clears the old flights on commit.
  if(local?.island){
@@ -934,7 +937,7 @@ async function request(action,data={}){
  const result=await r.json();latency=Date.now()-sent;if(!r.ok)throw Error(result.error||'Connection failed');return result
 }
 // The server sends only steps and slot commitments after the prefix we already hold.
-function transcriptHave(){return record?.rules===5&&record.id===room?{have:[record.steps.length,record.cards.length]}:{}}
+function transcriptHave(){return (record?.rules===5||record?.rules===7)&&record.id===room?{have:[record.steps.length,record.cards.length]}:{}}
 function mergeTranscript(r){
  if(!r.from)return r.audit
  const [s,c]=r.from
@@ -1041,12 +1044,21 @@ async function claimMonthly(){
  try{await deliver(await request('monthlyClaim'))}
  catch(e){note(e.message)}
 }
-async function connect(action,code,invite){
+async function connect(action,code,invite,acceptStake){
  const v=++version;pop('<h2>Connecting…</h2><button onclick="home()">Cancel</button>',true)
  try{
  if(!key)await signIn()
  if(v!==version)return
- let r=await request(action,{code,options:Lobby.options()})
+ const options=Lobby.options()
+ if(action==='quick'&&!Lobby.canEnter(options)){home();note('Not enough coins');return}
+ let r=await request(action,{code,options,acceptStake})
+ if(r.entryQuote){
+  if(v!==version)return
+  const q=r.entryQuote
+  pop('<h2>Join table?</h2><p>'+Lobby.quote(q.stake,q.team)+'</p><button class="primary" id="acceptFee">Join for '+10*q.stake+' coins</button><button onclick="home()">Cancel</button>',true)
+  $('acceptFee').onclick=()=>Lobby.canEnter(q)?connect('join',code,invite,q.stake):note('Not enough coins')
+  return
+ }
  if(!r.game&&v===version){
   let savedPin
   try{savedPin=JSON.parse(sessionStorage.getItem('onoPin'))}catch{}

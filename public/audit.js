@@ -2,7 +2,7 @@ const Audit=(()=>{
  const [P,G]=typeof module!=='undefined'?[require('./crypto'),require('./game')]:[Proof,Game]
  const assert=b=>{if(!b)throw Error('Inconsistent game record')}
  const digest=g=>P.hash(g.turn,g.dir,g.winner,g.pile.slice(-3),g.players.map(p=>p.hand.length),...(g.manual?[g.pending]:[]))
- const rootOf=(a,n)=>P.hash(a.id,n,a.commit,a.cards.slice(0,88),a.prior,a.inputs,a.top,...(a.rules===5?[5,a.options]:a.rules===4?[4]:[]))
+ const rootOf=(a,n)=>P.hash(a.id,n,a.commit,a.cards.slice(0,88),a.prior,a.inputs,a.top,...(a.rules===5||a.rules===7?[a.rules,a.options]:a.rules===4?[4]:[]))
  const drawBind=(root,seq,seat)=>P.hash('draw',root,seq,seat)
  // precommitted: slot commitments computed earlier by an identical start() call
  // (the server does this on a worker thread). The open card is re-derived as a check.
@@ -15,21 +15,13 @@ const Audit=(()=>{
   const top=g.pile[0],all=[...g.deck,...g.pile,...g.players.flatMap(p=>p.hand)]
   if(Array.isArray(precommitted)&&precommitted.length===all.length&&JSON.stringify(precommitted[top.k])===JSON.stringify(P.commitment(seed,top.k,top)))cards.push(...precommitted)
   else g.recycled(all)
-  g.record={rules:5,options:opts,id,prior,inputs,commit:P.hash('round',id,seed),cards,top:g.pile[0],steps:[]}
+  // v7: drawing is always legal, so a draw no longer carries no-match proofs (v5 did).
+  g.record={rules:7,options:opts,id,prior,inputs,commit:P.hash('round',id,seed),cards,top:g.pile[0],steps:[]}
   const root=rootOf(g.record,players.length)
   g.record.open=P.prove(seed,g.pile[0].k,g.pile[0],root)
-  let drawProof
-  g.beforeDraw=(hand,target)=>{
-   const bind=drawBind(root,g.seq,g.turn)
-   drawProof=hand.map(x=>{
-    const normal=P.noMatch(seed,cards[x.k],x,target,bind)
-    if(g.variant!=='wild')return normal
-    return [normal,P.noMatch(seed,cards[x.k],x,{...target,r:'8'},P.hash(bind,'wild'))]
-   })
-  }
   g.onMove=(i,index,x,color,target,called,who)=>{
    const step={i,index,x:x||null,digest:digest(g),...(g.manual?{called,who}:{})}
-   step.proof=x?P.prove(seed,x.k,x,P.hash(root,g.seq,i,index,step.digest),cards[x.k]):index===-1?drawProof:null
+   step.proof=x?P.prove(seed,x.k,x,P.hash(root,g.seq,i,index,step.digest),cards[x.k]):null
    g.record.steps.push(step)
    if(g.winner!==null){g.record.seed=seed;g.record.secret=secret}
   }
@@ -40,7 +32,7 @@ const Audit=(()=>{
  function shadow(a,n,root){
   assert(n>=2&&n<=4&&Number.isInteger(a.top.k)&&a.top.k>=0&&a.top.k<88&&(a.rules>=4?/^[1-8]$/.test(a.top.r):a.rules===undefined&&Number(a.top.r)>0))
   assert(P.check(a.cards[a.top.k],a.top.k,a.top,root,a.open))
-  if(a.rules===5){
+  if(a.rules===5||a.rules===7){
    assert(JSON.stringify(G.config(a.options))===JSON.stringify(a.options))
    assert(!a.options.team||n===4)
   }else assert(!a.options)
@@ -63,7 +55,7 @@ const Audit=(()=>{
     assert(!failed&&a&&a.cards.length>=88&&v.seq===a.steps.length)
     const current=rootOf(a,v.players.length)
     if(!root){root=current;g=shadow(a,v.players.length,root)}
-    if(a.rules===5)assert(g.team===v.team&&g.variant===v.variant)
+    if(a.rules===5||a.rules===7)assert(g.team===v.team&&g.variant===v.variant)
     assert(!!g.manual===!!v.manual&&current===root&&steps.length<=v.seq)
     for(let j=0;j<oldCards.length;j++)assert(oldCards[j]===JSON.stringify(a.cards[j]))
     for(let j=oldCards.length;j<a.cards.length;j++)oldCards.push(JSON.stringify(a.cards[j]))
@@ -84,6 +76,9 @@ const Audit=(()=>{
       assert(P.check(a.cards[s.x.k],s.x.k,s.x,P.hash(root,j+1,s.i,s.index,s.digest),s.proof))
       hand[s.index]=s.x
       plays++
+     }else if(a.rules===7){
+      assert(s.x===null&&s.proof===null)
+      draws++
      }else{
       const bind=drawBind(root,j,s.i)
       assert(s.x===null&&hand.length===s.proof.length)
