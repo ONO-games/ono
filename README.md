@@ -98,3 +98,9 @@ This is a single-instance pilot. Sessions and rooms live in memory and disappear
 **ONO — Zero cards. One winner.**
 
 Play a quick card match with friends or join a four-seat table. Match colors and numbers, reverse the direction or skip a seat. Check the round on your device and save a replay. Learn against bots, then sign in with Pi to play online. Free to play.
+
+## License
+
+ONO is released under the [PiOS License](LICENSE), which allows use within the Pi Network ecosystem. Third-party libraries keep their own licenses in `licenses/`.
+
+Pi, Pi Network and the Pi logo are trademarks of the Pi Community Company.
